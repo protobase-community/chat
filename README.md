@@ -268,7 +268,7 @@ app on it with `protobase dev`.
   (`config/messages/conversation.ts`): a channel adds its topic beside its name, a direct message its people, each
   with their presence and status. `delete: { unless: 'reply_count > 0' }` offers no Delete on a thread's first
   message while it has replies, as the database refuses it too. The page reads messages newest first by `sent_at`,
-  through an index of each conversation's flow (`db/migrations/028_messages_by_time.sql`).
+  through an index of each conversation's flow (`db/migrations/034_messages_by_time.sql`).
 - **Names from the workspace's members.** A message stores its author and mentions as user ids, which the
   conversation page names from the members of the workspace, without their addresses, as it does the people `@`
   lists.
