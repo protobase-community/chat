@@ -65,18 +65,7 @@ export const messages: DemoMessage[] = [
   { channel: 'launch', author: 'sam', day: 0, at: '11:15', body: '@Maya Jansen the announcement draft is ready for a look.', mentions: ['maya'] },
 ]
 
-/**
- * The day the conversation is dated from: `now`'s day once its last message of today has been sent, otherwise the day
- * before, so the seed never writes a time still to come.
- */
-export const seedDay = (now: Date) => {
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-  const lastOfToday = messages.filter((message) => message.day === 0).map((message) => sentAt(message, today)).sort().at(-1)!
-  if (lastOfToday <= now.toISOString()) return today
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1))
-}
-
-/** When a demo message was sent, from the day the conversation is dated from. */
+/** When a demo message was sent, from the day the seed runs. */
 export const sentAt = (message: DemoMessage, today: Date) => {
   const [hours, minutes] = message.at.split(':').map(Number)
   const sent = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - message.day, hours, minutes))

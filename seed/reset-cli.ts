@@ -2,7 +2,6 @@ import { loadProjectAuth } from '@protobase/cli/auth'
 import { storageCleanupSchedule, storageProvider } from '@protobase/server'
 import config from '../protobase.config'
 import { connect } from '../db/connection'
-import { seedDay } from './demo-data'
 import { scheduledDelete } from './file-deletes'
 import { resetDemoWorkspace } from './reset-demo-workspace'
 
@@ -22,7 +21,7 @@ const deleteFiles = async (files: string[]) => {
 
 const auth = await loadProjectAuth(process.cwd())
 const sql = connect({ max: 1 })
-const created = await resetDemoWorkspace(auth, sql, seedDay(new Date()), deleteFiles)
+const created = await resetDemoWorkspace(auth, sql, new Date(), deleteFiles)
 await sql.end()
 
 console.log('reset the demo workspace')
