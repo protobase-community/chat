@@ -9,9 +9,12 @@ export default defineConfig({
     // `moderator` too, which a workspace's creator holds and gives to its admins: it deletes anyone's messages there.
     roles: { admin: 'Superuser', participant: 'Participant', moderator: 'Moderator' },
     // A workspace is an organization: people join one by invitation and see only its channels and messages. Someone in
-    // none names their first on one screen, then lands in its #general (the Channels entry's start record).
+    // none names their first on one screen, then lands in its #general (the Channels entry's start record). `default`
+    // stands in for every workspace only if organizations are ever turned off; nobody is its member.
     organizations: {
+      enabled: true,
       create: 'everyone',
+      default: { id: 'main', name: 'Main', slug: 'main' },
       names: { singular: 'Workspace', plural: 'Workspaces' },
       createDescription:
         'A workspace holds your team’s channels and direct messages. Next, you land in #general. To join an existing ' +
