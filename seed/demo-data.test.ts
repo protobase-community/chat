@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { channels, directMessages, messages, people, sentAt } from './demo-data'
+import { channels, directMessages, messages, people, seedDay, sentAt } from './demo-data'
 
 describe('the demo conversation', () => {
   const today = new Date('2026-10-27T15:00:00Z')
@@ -37,6 +37,20 @@ describe('the demo conversation', () => {
       expect(first).toBeDefined()
       expect(first!.replyTo).toBeUndefined()
       expect(place(first!)).toBe(place(reply))
+    }
+  })
+})
+
+describe('the day the seed dates the conversation from', () => {
+  it('is today once today’s last message is past, and yesterday before it', () => {
+    expect(seedDay(new Date('2026-10-27T15:00:00Z')).toISOString()).toBe('2026-10-27T00:00:00.000Z')
+    expect(seedDay(new Date('2026-10-27T02:00:00Z')).toISOString()).toBe('2026-10-26T00:00:00.000Z')
+  })
+
+  it('never dates a message after the moment the seed runs', () => {
+    for (const time of ['02:00', '11:14', '11:15', '23:59']) {
+      const now = new Date(`2026-10-27T${time}:00Z`)
+      for (const message of messages) expect(sentAt(message, seedDay(now)) <= now.toISOString()).toBe(true)
     }
   })
 })
