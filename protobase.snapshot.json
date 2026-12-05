@@ -2,8 +2,8 @@
   "format": 1,
   "protobaseVersion": "0.138.9",
   "endsAt": {
-    "file": "035_auth_relay_limits.sql",
-    "id": "1323b187-90db-4782-804f-071cf3c1fc83"
+    "file": "036_auth_relay_limits.sql",
+    "id": "c7bc1a60-b801-4451-90b4-66d08b1e9851"
   },
   "modelHash": "c3b5e5dc814a5db4ea81fdb5ee87935372aee7a561e6739622ba5ab753911773",
   "model": {
