@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.133.0",
+  "protobaseVersion": "0.138.9",
   "endsAt": {
-    "file": "033_relay.sql",
-    "id": "4b53a98e-dba2-4be8-8379-afbc31a1d5b4"
+    "file": "035_auth_relay_limits.sql",
+    "id": "1323b187-90db-4782-804f-071cf3c1fc83"
   },
-  "modelHash": "8d871a5c1b47ab26ce97772968511e681751181c5a3e9effe1195040036c8382",
+  "modelHash": "c3b5e5dc814a5db4ea81fdb5ee87935372aee7a561e6739622ba5ab753911773",
   "model": {
     "auth": {
       "schema": "auth",
@@ -15,7 +15,7 @@
       "scopedTablesCarryOrganization": true,
       "modules": {
         "auth": {
-          "lastStep": 6,
+          "lastStep": 8,
           "tables": {
             "user": {
               "name": "user",
@@ -111,6 +111,29 @@
                 "expires_at": "expires_at",
                 "alg": "alg",
                 "crv": "crv"
+              },
+              "indexes": {}
+            },
+            "token_revocation": {
+              "name": "token_revocation",
+              "scope": "global",
+              "columns": {
+                "user_id": "user_id",
+                "session_id": "session_id",
+                "organization_id": "organization_id",
+                "revoked_at": "revoked_at",
+                "rev": "rev",
+                "visible_since": "visible_since"
+              },
+              "indexes": {
+                "token_revocation_visible_since_idx": "token_revocation_visible_since_idx"
+              }
+            },
+            "token_revision": {
+              "name": "token_revision",
+              "scope": "global",
+              "columns": {
+                "rev": "rev"
               },
               "indexes": {}
             },
@@ -394,11 +417,12 @@
       "relay": {
         "lastStep": 1,
         "replaceables": {
-          "sessions": 1,
+          "sessions": 2,
           "members": 3
         },
         "names": {
-          "sessions": "\"auth\".\"session\""
+          "sessions": "\"auth\".\"session\"",
+          "session_expires_at": "\"expires_at\""
         },
         "resources": {
           "members": {
@@ -411,6 +435,10 @@
             }
           }
         }
+      },
+      "limits": {
+        "lastStep": 2,
+        "replaceables": {}
       }
     }
   },
@@ -828,6 +856,18 @@
       "auth.staff_sign_in.user_id",
       "auth.staff_sign_in_session_id_idx",
       "auth.staff_sign_in_started_at_idx",
+      "auth.token_revision",
+      "auth.token_revision.id",
+      "auth.token_revision.rev",
+      "auth.token_revocation",
+      "auth.token_revocation.id",
+      "auth.token_revocation.organization_id",
+      "auth.token_revocation.rev",
+      "auth.token_revocation.revoked_at",
+      "auth.token_revocation.session_id",
+      "auth.token_revocation.user_id",
+      "auth.token_revocation.visible_since",
+      "auth.token_revocation_visible_since_idx",
       "auth.two_factor",
       "auth.two_factor.backup_codes",
       "auth.two_factor.failed_verification_count",
