@@ -2,10 +2,10 @@
   "format": 1,
   "protobaseVersion": "0.138.9",
   "endsAt": {
-    "file": "036_auth_relay_limits.sql",
-    "id": "c7bc1a60-b801-4451-90b4-66d08b1e9851"
+    "file": "038_changes_relay.sql",
+    "id": "a891bff4-d576-496b-8b43-59b011f30a30"
   },
-  "modelHash": "c3b5e5dc814a5db4ea81fdb5ee87935372aee7a561e6739622ba5ab753911773",
+  "modelHash": "605fd191060d023a32d8ab2ce8f936124f6b184242b3e2f8413bff0b24dc2e8d",
   "model": {
     "auth": {
       "schema": "auth",
@@ -336,6 +336,13 @@
                 "name": "messages"
               }
             },
+            "presences": {
+              "version": 1,
+              "digest": "fe76c7601f973882",
+              "table": {
+                "name": "presences"
+              }
+            },
             "read_positions": {
               "version": 1,
               "digest": "64299bd2bb8726c1",
@@ -426,11 +433,28 @@
         },
         "resources": {
           "members": {
+            "channels": {
+              "version": 1,
+              "digest": "60a22e17d4110764",
+              "table": {
+                "name": "channels"
+              }
+            },
             "direct_messages": {
               "version": 1,
               "digest": "ecf99936e4823afe",
               "table": {
                 "name": "direct_messages"
+              }
+            }
+          },
+          "organization": {
+            "member": {
+              "version": 1,
+              "digest": "55d2e8c010c923bc",
+              "table": {
+                "schema": "auth",
+                "name": "member"
               }
             }
           }
