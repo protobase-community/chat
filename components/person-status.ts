@@ -1,5 +1,7 @@
 import { heldStatus, type PersonStatus } from '@protobase/client'
-import type { Activity } from './presence'
+
+/** Where someone stands while they have the chat open: someone offline is told of by saying nothing. */
+export type Activity = 'online' | 'away'
 
 /** The words of a person's activity, as Protobase's presence dot names it. */
 export const activityLabels: Record<Activity, string> = { online: 'Online', away: 'Away' }

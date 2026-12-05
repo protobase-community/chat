@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { followLive } from './live-stream'
+import { followRelay } from './relay'
 import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
 
 // Private channels and direct messages as the running app enforces them, against Postgres: only their members list,
@@ -183,9 +183,9 @@ describe('a direct message', () => {
   })
 
   it('tells its people of a new message, which someone outside it cannot read', async () => {
-    const bens = await followLive(chat.url, people.ben)
+    const bens = await followRelay(chat.url, people.ben)
     const posted = await created(await message('ana', { direct_message_id: conversation.id }, 'Live?'))
-    expect(await bens.changes((change) => change.resource === 'messages' && String(change.key) === String(posted.id), 10_000)).toBe(true)
+    expect(await bens.notice((notice) => notice.resource === 'messages' && notice.key === String(posted.id))).toMatchObject({ channel: `direct_messages/${conversation.id}` })
     bens.stop()
     expect((await api(`/messages/${posted.id}`, people.dan)).status).toBe(404)
   }, 30_000)
