@@ -2,10 +2,10 @@
   "format": 1,
   "protobaseVersion": "0.133.0",
   "endsAt": {
-    "file": "032_relay.sql",
-    "id": "f0afe744-0b10-4ddc-8d18-203f77f050d8"
+    "file": "033_relay.sql",
+    "id": "4b53a98e-dba2-4be8-8379-afbc31a1d5b4"
   },
-  "modelHash": "ddab81eb5cdfff00a7bd00135c344ba1bc2b4fd79251cf75432764aff91249b5",
+  "modelHash": "8d871a5c1b47ab26ce97772968511e681751181c5a3e9effe1195040036c8382",
   "model": {
     "auth": {
       "schema": "auth",
@@ -399,6 +399,17 @@
         },
         "names": {
           "sessions": "\"auth\".\"session\""
+        },
+        "resources": {
+          "members": {
+            "direct_messages": {
+              "version": 1,
+              "digest": "ecf99936e4823afe",
+              "table": {
+                "name": "direct_messages"
+              }
+            }
+          }
         }
       }
     }
