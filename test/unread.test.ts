@@ -3,8 +3,8 @@ import { startChat, throwawayDatabase } from './chat-server'
 import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
 
 // Read positions as the running app keeps them, against Postgres: each person reads and moves only their own
-// position, which Protobase counts the sidebar's unread messages from. Ana, Ben and Dan share Northwind; Dan is not in
-// Ana and Ben's private channel.
+// position, which Protobase counts the sidebar's unread messages from, among the messages they may read. Ana, Ben and
+// Dan share Northwind; Dan is not in Ana and Ben's private channel.
 
 type Headers = Record<string, string>
 type Who = 'ana' | 'ben' | 'dan' | 'superuser'
@@ -76,5 +76,22 @@ describe('a read position', () => {
   it('is kept only in a conversation its reader may read', async () => {
     const plans = await created(await send('POST', '/channels', people.ana, { name: 'plans', kind: 'private', member_ids: [ids.ben] }))
     expect((await send('POST', '/read_positions', people.dan, { channel_id: plans.id, last_read_id: 1 })).status).toBe(403)
+  })
+})
+
+describe('the messages someone counts', () => {
+  it('leave out a private channel’s for someone outside it, though they name the channel', async () => {
+    const lobby = await created(await send('POST', '/channels', people.ana, { name: 'lobby' }))
+    const plans = await created(await send('POST', '/channels', people.ana, { name: 'secret-plans', kind: 'private', member_ids: [ids.ben] }))
+    for (const channel of [lobby, plans]) await created(await send('POST', '/messages', people.ana, { channel_id: channel.id, body: 'Hello', mentions: [] }))
+    const counted = async (who: 'ben' | 'dan') => {
+      const filter = encodeURIComponent(`channel_id = ${lobby.id} OR channel_id = ${plans.id}`)
+      const answer = await api(`/messages:aggregate?group_by=channel_id&filter=${filter}`, people[who])
+      expect(answer.status).toBe(200)
+      const { groups } = (await answer.json()) as { groups: { value: number; count: number }[] }
+      return groups.map((group) => group.value).sort((a, b) => a - b)
+    }
+    expect(await counted('dan')).toEqual([lobby.id])
+    expect(await counted('ben')).toEqual([lobby.id, plans.id].sort((a, b) => a - b))
   })
 })

@@ -96,14 +96,32 @@ describe('deleting a message', () => {
 })
 
 describe('a reaction', () => {
-  // Others hear of it over the relay's live query of reactions, which the relay of `protobase dev` polls instead.
-  it('is its reactor’s, whoever they say it is of', async () => {
+  // Others hear of it over the relay's live query of reactions: by its key where the relay has a changes service, as
+  // on a platform; under `protobase dev`, whose relay has none, as the query's call to read again every 30 seconds.
+  it('is its reactor’s, whoever they say it is of, and others hear of it over the relay', async () => {
     const message = await say('ana', general.id, 'Lunch at noon?')
-    const reaction = await created(await react('ben', message.id, 'heart'))
-    expect(reaction.user_id).toBe(ids.ben)
+    const anas = await followRelay(chat.url, people.ana)
+    const changes: { resource: string; key: string }[] = []
+    const unfollow = anas.client.relay.live({ resources: ['reactions'], onChanges: (each) => changes.push(...each), onResync: () => {} })
+    try {
+      const reaction = await created(await react('ben', message.id, 'heart'))
+      expect(reaction.user_id).toBe(ids.ben)
+      const heard = async () => {
+        const deadline = Date.now() + 35_000
+        while (Date.now() < deadline) {
+          if (changes.some((change) => change.resource === 'reactions' && (change.key === String(reaction.id) || change.key === ''))) return true
+          await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+        return false
+      }
+      expect(await heard()).toBe(true)
+    } finally {
+      unfollow()
+      anas.stop()
+    }
     expect((await react('ben', message.id, 'laugh', { user_id: ids.ana })).status).toBe(400)
     expect(await reactionsOf('ana', message.id)).toMatchObject([{ user_id: ids.ben, emoji: 'heart' }])
-  })
+  }, 45_000)
 
   it('is one per person, message and emoji', async () => {
     const message = await say('ana', general.id, 'Ship it')

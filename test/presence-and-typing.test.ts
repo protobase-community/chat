@@ -5,11 +5,12 @@ import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
 
 // Presence and typing over the realtime relay, as the running app gives them out, against Postgres: a public channel
 // reaches its whole workspace, a private channel and a direct message their people alone, and each person's presence
-// is kept in their own record. Ana, Ben and Dan share Northwind; Dan is not in Ana and Ben's private channel; Cara is in
-// Southwind.
+// is kept in their own record and told to the people they share a channel with. Ana, Ben and Dan share Northwind; Dan
+// is not in Ana and Ben's private channel; Cara is in Southwind.
 
 type Headers = Record<string, string>
 type Who = 'ana' | 'ben' | 'cara' | 'dan'
+type Follower = Awaited<ReturnType<typeof followRelay>>
 let chat: Awaited<ReturnType<typeof startChat>>
 let database: Awaited<ReturnType<typeof throwawayDatabase>>
 let people: Record<Who, Headers>
@@ -23,6 +24,10 @@ const created = async (answer: Response) => {
   return (await answer.json()) as Record<string, unknown>
 }
 const typing = { typing: true, thread: null }
+/** Waits until each of `followers` joined `channel`, so what is sent there reaches them. */
+const allJoined = async (channel: string, followers: Follower[]) => {
+  for (const follower of followers) expect(await follower.member(channel)).toBe(true)
+}
 
 beforeAll(async () => {
   database = await throwawayDatabase()
@@ -42,10 +47,12 @@ describe('typing', () => {
   it('in a public channel reaches its whole workspace, and nobody of another', async () => {
     const [anas, bens, dans, caras] = [await followRelay(chat.url, people.ana), await followRelay(chat.url, people.ben), await followRelay(chat.url, people.dan), await followRelay(chat.url, people.cara)]
     try {
+      await allJoined(`channels/${general}`, [anas, bens, dans])
       await anas.client.relay.send(`channels/${general}`, 'typing', typing)
       for (const listener of [bens, dans]) {
         expect(await listener.event((event) => event.event === 'typing')).toMatchObject({ channel: `channels/${general}`, from: { user: ids.ana }, payload: typing })
       }
+      expect(await caras.member(`channels/${general}`, 1_000)).toBe(false)
       await expect(caras.client.relay.send(`channels/${general}`, 'typing', typing)).rejects.toThrow()
       expect(caras.events).toEqual([])
     } finally {
@@ -55,12 +62,22 @@ describe('typing', () => {
 
   it('in a private channel reaches its members, and someone outside it can neither send nor hear it', async () => {
     const plans = await created(await api('/channels', 'ana', { method: 'POST', body: JSON.stringify({ name: 'plans', kind: 'private', member_ids: [ids.ben] }) }))
+    const channel = `channels/${plans.id}`
     const [anas, bens, dans] = [await followRelay(chat.url, people.ana), await followRelay(chat.url, people.ben), await followRelay(chat.url, people.dan)]
     try {
-      await expect(dans.client.relay.send(`channels/${plans.id}`, 'typing', typing)).rejects.toThrow()
-      await anas.client.relay.send(`channels/${plans.id}`, 'typing', typing)
-      expect(await bens.event((event) => event.event === 'typing')).toMatchObject({ channel: `channels/${plans.id}`, from: { user: ids.ana } })
-      expect(await dans.event((event) => event.channel === `channels/${plans.id}`, 2_000)).toBeUndefined()
+      await allJoined(channel, [anas, bens])
+      expect(await dans.member(channel, 1_000)).toBe(false)
+      await expect(dans.client.relay.send(channel, 'typing', typing)).rejects.toThrow()
+      // Nor does the app's own broadcast take it from him.
+      const overHttp = await fetch(`${chat.url}/api/channels/channels/${plans.id}/broadcast`, {
+        method: 'POST',
+        headers: { ...people.dan, 'content-type': 'application/json' },
+        body: JSON.stringify({ event: 'typing', payload: typing }),
+      })
+      expect(overHttp.status).toBe(404)
+      await anas.client.relay.send(channel, 'typing', typing)
+      expect(await bens.event((event) => event.event === 'typing')).toMatchObject({ channel, from: { user: ids.ana }, payload: typing })
+      expect(await dans.event((event) => event.channel === channel, 2_000)).toBeUndefined()
     } finally {
       for (const listener of [anas, bens, dans]) listener.stop()
     }
@@ -74,7 +91,7 @@ describe('typing', () => {
       expect(await anas.joined(channel)).toBe(channel)
       expect(await bens.joined(channel)).toBe(channel)
       await bens.client.relay.send(channel, 'typing', typing)
-      expect(await anas.event((event) => event.event === 'typing')).toMatchObject({ channel, from: { user: ids.ben } })
+      expect(await anas.event((event) => event.event === 'typing')).toMatchObject({ channel, from: { user: ids.ben }, payload: typing })
       await expect(dans.client.relay.send(channel, 'typing', typing)).rejects.toThrow()
       expect(dans.events).toEqual([])
     } finally {
@@ -97,17 +114,22 @@ describe('presence', () => {
     }
     return last
   }
+  const changeOf = (user: string, status: string) => (each: { channel: string; event: string; payload: Record<string, unknown> }) =>
+    each.channel === 'people' && each.event === 'presence_changed' && each.payload.user === user && each.payload.status === status
 
-  it('is kept as the relay reports it: online, then away, read by the person alone', async () => {
+  it('is kept as the relay reports it, read by the person alone, and told to their workspace and nobody of another', async () => {
+    const [bens, caras] = [await followRelay(chat.url, people.ben), await followRelay(chat.url, people.cara)]
     const anas = await followRelay(chat.url, people.ana)
     try {
       expect(await until(() => statusOf('ana', 'ana'), 'online')).toBe('online')
       anas.client.relay.presence('away')
       expect(await until(() => statusOf('ana', 'ana'), 'away')).toBe('away')
+      expect(await bens.heard(changeOf(ids.ana, 'away'))).toMatchObject({ payload: { user: ids.ana, status: 'away' } })
+      expect(await caras.heard((each) => each.event === 'presence_changed' && each.payload.user === ids.ana, 2_000)).toBeUndefined()
       expect(await statusOf('ben', 'ana')).toBe(404)
       expect(await statusOf('cara', 'ana')).toBe(404)
     } finally {
-      anas.stop()
+      for (const listener of [anas, bens, caras]) listener.stop()
     }
   }, 40_000)
 })
