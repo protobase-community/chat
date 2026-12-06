@@ -92,6 +92,13 @@ describe('a private channel', () => {
     expect(answer.status).toBeLessThan(500)
   })
 
+  it('keeps its member list, which the realtime relay would read as the whole workspace without one', async () => {
+    const answer = await change(`/channels/${plans.id}`, 'ana', { member_ids: null })
+    expect(answer.status).toBeGreaterThanOrEqual(400)
+    expect(answer.status).toBeLessThan(500)
+    expect(new Set((await (await api(`/channels/${plans.id}`, people.ana)).json()).member_ids)).toEqual(new Set([ids.ana, ids.ben]))
+  })
+
   it('is read by someone its creator adds, and no longer once they are taken off', async () => {
     expect((await change(`/channels/${plans.id}`, 'ana', { member_ids: [ids.ana, ids.ben, ids.dan] })).status).toBe(200)
     expect((await api(`/messages/${said.id}`, people.dan)).status).toBe(200)
