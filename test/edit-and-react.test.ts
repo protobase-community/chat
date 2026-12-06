@@ -97,7 +97,8 @@ describe('deleting a message', () => {
 
 describe('a reaction', () => {
   // Others hear of it over the relay's live query of reactions: by its key where the relay has a changes service, as
-  // on a platform; under `protobase dev`, whose relay has none, as the query's call to read again every 30 seconds.
+  // on a platform; under `protobase dev`, whose relay has none, as the query's call to read again every 30 seconds,
+  // after which they read it. Only the changes heard after it was made count, so never the query's join-time one.
   it('is its reactor’s, whoever they say it is of, and others hear of it over the relay', async () => {
     const message = await say('ana', general.id, 'Lunch at noon?')
     const anas = await followRelay(chat.url, people.ana)
@@ -106,10 +107,15 @@ describe('a reaction', () => {
     try {
       const reaction = await created(await react('ben', message.id, 'heart'))
       expect(reaction.user_id).toBe(ids.ben)
+      const since = changes.length
       const heard = async () => {
         const deadline = Date.now() + 35_000
+        let read = since
         while (Date.now() < deadline) {
-          if (changes.some((change) => change.resource === 'reactions' && (change.key === String(reaction.id) || change.key === ''))) return true
+          const after = changes.slice(read).filter((change) => change.resource === 'reactions')
+          read = changes.length
+          if (after.some((change) => change.key === String(reaction.id))) return true
+          if (after.some((change) => change.key === '') && (await reactionsOf('ana', message.id)).some((each) => each.id === reaction.id)) return true
           await new Promise((resolve) => setTimeout(resolve, 100))
         }
         return false
