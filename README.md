@@ -244,7 +244,7 @@ app on it with `protobase dev`.
   what changed. Each channel and direct message is a relay channel: a public channel, whose `member_ids` is null,
   reaches its whole workspace (`organization: 'when-null'`), a private one and a direct message the people their
   `member_ids` lists, which `protobase migration` keeps in `realtime.members` (`db/migrations/038_changes_relay.sql`).
-  A platform that runs the relay, such as Protobase Cloud, gives its address and keys as `PROTOBASE_REALTIME_*`;
+  A platform that runs the relay, such as Protobase Cloud, gives its address and keys as `PROTOBASE_REALTIME_RELAY_*`;
   `protobase dev` runs one of its own, and `bun run doctor` takes them from `.env`.
 - **Live updates.** `.live()` on channels, direct messages, messages and reactions, with the jobs schema and change capture that
   `protobase migration` wrote (`db/migrations/008_jobs.sql` and `009_changes.sql`), tells each open page which records
