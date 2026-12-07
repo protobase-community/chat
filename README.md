@@ -54,9 +54,10 @@ Keep the private key out of the repository: anyone holding it can push to every 
 the bell still shows the notifications, and browsers get no push.
 
 Check a change with `bun run typecheck`, `bun run test`, `bun run build` and, after `bun run db:migrate`,
-`bun run doctor`, as CI does. The tests in `test/` make a database of their own on `DATABASE_URL`'s server and run the
-app on it with `protobase dev`; without a `DATABASE_URL`, `bun run test` runs the unit tests alone and says so.
-`bun run test:unit` runs only the unit tests, and `bun run test:app` only those in `test/`, which fail without a database.
+`bun run doctor`, as CI does. The tests in `test/` but `test/locales.test.ts` make a database of their own on
+`DATABASE_URL`'s server and run the app on it with `protobase dev`; without a `DATABASE_URL`, `bun run test` runs the
+unit tests alone and says so. `bun run test:unit` runs only the unit tests, `test/locales.test.ts` among them, and
+`bun run test:app` only the rest of `test/`, which fail without a database.
 
 ## What it does
 
