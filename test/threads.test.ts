@@ -63,6 +63,7 @@ describe('a reply', () => {
     const first = await say('ana', general.id, 'Lunch?')
     expect(first).toMatchObject({ reply_count: 0, last_reply_at: null })
     const live = await followRelay(chat.url, people.ana)
+    expect(await live.member(`channels/${general.id}`)).toBe(true)
     const answer = await created(await reply('ben', first, 'Yes'))
     expect(await live.notice((notice) => notice.resource === 'messages' && notice.key === String(first.id) && notice.kind === 'update')).toBeDefined()
     live.stop()

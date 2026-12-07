@@ -107,6 +107,8 @@ describe('the realtime relay', () => {
   it('tells the whole workspace of a new message in a public channel, with its mentions, and no one else', async () => {
     const bens = await followRelay(chat.url, people.ben)
     const caras = await followRelay(chat.url, people.cara)
+    expect(await bens.member(`channels/${general}`)).toBe(true)
+    expect(await caras.member(`channels/${southwindGeneral}`)).toBe(true)
     const posted = await (await post('/messages', people.ana, { channel_id: general, body: 'Live?', mentions: [ids.ben] })).json()
     const heard = await bens.notice((notice) => notice.resource === 'messages' && notice.key === String(posted.id))
     expect(heard).toMatchObject({ kind: 'create', channel: `channels/${general}`, mentions: [ids.ben] })

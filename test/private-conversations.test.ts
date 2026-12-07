@@ -191,6 +191,7 @@ describe('a direct message', () => {
 
   it('tells its people of a new message, which someone outside it cannot read', async () => {
     const bens = await followRelay(chat.url, people.ben)
+    expect(await bens.member(`direct_messages/${conversation.id}`)).toBe(true)
     const posted = await created(await message('ana', { direct_message_id: conversation.id }, 'Live?'))
     expect(await bens.notice((notice) => notice.resource === 'messages' && notice.key === String(posted.id))).toMatchObject({ channel: `direct_messages/${conversation.id}` })
     bens.stop()
