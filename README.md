@@ -148,6 +148,12 @@ app on it with `protobase dev`; without a `DATABASE_URL`, `bun run test` runs th
 
 <gap>Reactions cannot reach others at once under `protobase dev` because a change stream for its relay is not implemented.</gap> They arrive within 30 seconds there.
 
+<gap>A message that arrives while the sidebar first counts unread messages cannot mark its conversation until the next count because Protobase's unread counts do not keep the notices heard meanwhile.</gap> Reconnecting or reloading counts again.
+
+<gap>Deleting a message cannot lower its conversation's unread count because Protobase's unread counts do not count again after a deletion.</gap> Reconnecting or reloading counts again.
+
+<gap>A thread's replies cannot be left out of a conversation's unread count because an unread count without replies is not implemented.</gap> Opening the conversation clears them; a reply that came after its last message read counts again after a reload.
+
 ## How Protobase builds it
 
 - **Workspaces are organizations.** `auth.organizations` in `protobase.config.ts` turns on Protobase's
