@@ -24,6 +24,16 @@ const created = async (answer: Response) => {
   return (await answer.json()) as Record<string, unknown>
 }
 const typing = { typing: true, thread: null }
+/**
+ * `outsider` asks the relay to join `channel` themselves, as a client that wants in would, and is refused: the socket
+ * stays out of it, and the client sends nothing there.
+ */
+const refusedJoin = async (outsider: Follower, channel: string) => {
+  const leave = outsider.client.relay.join(channel)
+  expect(await outsider.member(channel, 2_000)).toBe(false)
+  leave()
+  await expect(outsider.client.relay.send(channel, 'typing', typing)).rejects.toThrow()
+}
 /** Waits until each of `followers` joined `channel`, so what is sent there reaches them. */
 const allJoined = async (channel: string, followers: Follower[]) => {
   for (const follower of followers) expect(await follower.member(channel)).toBe(true)
@@ -52,8 +62,7 @@ describe('typing', () => {
       for (const listener of [bens, dans]) {
         expect(await listener.event((event) => event.event === 'typing')).toMatchObject({ channel: `channels/${general}`, from: { user: ids.ana }, payload: typing })
       }
-      expect(await caras.member(`channels/${general}`, 1_000)).toBe(false)
-      await expect(caras.client.relay.send(`channels/${general}`, 'typing', typing)).rejects.toThrow()
+      await refusedJoin(caras, `channels/${general}`)
       expect(caras.events).toEqual([])
     } finally {
       for (const listener of [anas, bens, dans, caras]) listener.stop()
@@ -66,8 +75,7 @@ describe('typing', () => {
     const [anas, bens, dans] = [await followRelay(chat.url, people.ana), await followRelay(chat.url, people.ben), await followRelay(chat.url, people.dan)]
     try {
       await allJoined(channel, [anas, bens])
-      expect(await dans.member(channel, 1_000)).toBe(false)
-      await expect(dans.client.relay.send(channel, 'typing', typing)).rejects.toThrow()
+      await refusedJoin(dans, channel)
       // Nor does the app's own broadcast take it from him.
       const overHttp = await fetch(`${chat.url}/api/channels/channels/${plans.id}/broadcast`, {
         method: 'POST',
@@ -92,7 +100,7 @@ describe('typing', () => {
       expect(await bens.joined(channel)).toBe(channel)
       await bens.client.relay.send(channel, 'typing', typing)
       expect(await anas.event((event) => event.event === 'typing')).toMatchObject({ channel, from: { user: ids.ben }, payload: typing })
-      await expect(dans.client.relay.send(channel, 'typing', typing)).rejects.toThrow()
+      await refusedJoin(dans, channel)
       expect(dans.events).toEqual([])
     } finally {
       for (const listener of [anas, bens, dans]) listener.stop()
