@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { followLive } from './live-stream'
+import { followRelay } from './relay'
 import { ana, ben, dan, makeWorkspaces } from './workspaces'
 
 // Replies in threads as the running app enforces them, against Postgres: a reply is in its thread, of its thread's own
@@ -62,9 +62,10 @@ describe('a reply', () => {
   it('counts on its thread’s first message, with the time of the last, which others hear of live', async () => {
     const first = await say('ana', general.id, 'Lunch?')
     expect(first).toMatchObject({ reply_count: 0, last_reply_at: null })
-    const live = await followLive(chat.url, people.ana)
+    const live = await followRelay(chat.url, people.ana)
+    expect(await live.member(`channels/${general.id}`)).toBe(true)
     const answer = await created(await reply('ben', first, 'Yes'))
-    expect(await live.changes((change) => change.resource === 'messages' && String(change.key) === String(first.id) && change.operation === 'update', 10_000)).toBe(true)
+    expect(await live.notice((notice) => notice.resource === 'messages' && notice.key === String(first.id) && notice.kind === 'update')).toBeDefined()
     live.stop()
     expect(await read('ana', first.id)).toMatchObject({ reply_count: 1, last_reply_at: answer.sent_at })
     expect((await remove('ben', answer.id)).status).toBe(204)

@@ -23,4 +23,19 @@ export default defineConfig({
   // Voice and video calls in channels and direct messages, joined through functions/channel-call.ts and functions/direct-message-call.ts, straight between the
   // browsers: no media server. Without a STUN server in `iceServers`, only browsers on the same network connect.
   calls: { backend: { kind: 'peer' } },
+  // People stay connected through the realtime relay, so the app and its database sleep while nobody writes. A public
+  // channel (null `member_ids`) reaches its whole workspace, a private one and a direct message only the people listed;
+  // the conversation pages' typing goes over them. The relay reports who is online, away or offline into
+  // config/presences/data.ts. Its address and keys are the platform's PROTOBASE_REALTIME_RELAY_* variables, and so is its id,
+  // which `protobase dev` reads from the config alone: it runs a relay of its own, for `chat`.
+  realtime: {
+    relay: {
+      app: process.env.PROTOBASE_REALTIME_RELAY_APP ?? 'chat',
+      channels: {
+        channels: { members: { field: 'member_ids', organization: 'when-null' }, mentions: 'mentions' },
+        direct_messages: { members: { field: 'member_ids' }, mentions: 'mentions' },
+      },
+      presence: { resource: 'presences', user: 'user_id', status: 'status', at: 'since' },
+    },
+  },
 })

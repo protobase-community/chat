@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { followLive } from './live-stream'
+import { followRelay } from './relay'
 import { ana, ben, cara, makeWorkspaces } from './workspaces'
 
 // The chat's rules as the running app enforces them, against Postgres: who a message is from, which workspace sees
@@ -103,14 +103,16 @@ describe('the PostgREST-compatible API', () => {
   })
 })
 
-describe('the live stream', () => {
-  it('tells the workspace of a new message, and no one else', async () => {
-    const bens = await followLive(chat.url, people.ben)
-    const caras = await followLive(chat.url, people.cara)
-    const posted = await (await post('/messages', people.ana, { channel_id: general, body: 'Live?', mentions: [] })).json()
-    const heard = await bens.changes((change) => change.resource === 'messages' && String(change.key) === String(posted.id), 10_000)
-    expect(heard).toBe(true)
-    expect(await caras.changes((change) => change.resource === 'messages', 3_000)).toBe(false)
+describe('the realtime relay', () => {
+  it('tells the whole workspace of a new message in a public channel, with its mentions, and no one else', async () => {
+    const bens = await followRelay(chat.url, people.ben)
+    const caras = await followRelay(chat.url, people.cara)
+    expect(await bens.member(`channels/${general}`)).toBe(true)
+    expect(await caras.member(`channels/${southwindGeneral}`)).toBe(true)
+    const posted = await (await post('/messages', people.ana, { channel_id: general, body: 'Live?', mentions: [ids.ben] })).json()
+    const heard = await bens.notice((notice) => notice.resource === 'messages' && notice.key === String(posted.id))
+    expect(heard).toMatchObject({ kind: 'create', channel: `channels/${general}`, mentions: [ids.ben] })
+    expect(await caras.notice((notice) => notice.resource === 'messages', 3_000)).toBeUndefined()
     bens.stop()
     caras.stop()
   }, 30_000)

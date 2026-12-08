@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { followLive } from './live-stream'
+import { followRelay } from './relay'
 import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
 
 // Editing, deleting and reacting to messages as the running app enforces them, against Postgres: each person edits only
@@ -53,10 +53,11 @@ describe('editing a message', () => {
   it('changes its author’s own message and marks it edited, which the others hear of live', async () => {
     const message = await say('ana', general.id, 'Helo all')
     expect(message.edited_at).toBeNull()
-    const live = await followLive(chat.url, people.ben)
+    const live = await followRelay(chat.url, people.ben)
+    expect(await live.member(`channels/${general.id}`)).toBe(true)
     const edited = await edit('ana', message.id, { body: 'Hello all' })
     expect(edited.status).toBe(200)
-    expect(await live.changes((change) => change.resource === 'messages' && String(change.key) === String(message.id) && change.operation === 'update', 10_000)).toBe(true)
+    expect(await live.notice((notice) => notice.resource === 'messages' && notice.key === String(message.id) && notice.kind === 'update')).toBeDefined()
     live.stop()
     const read = await (await api(`/messages/${message.id}`, people.ben)).json()
     expect(read).toMatchObject({ body: 'Hello all' })
@@ -86,9 +87,10 @@ describe('deleting a message', () => {
   it('takes its author’s own message and its reactions away, which the others hear of live', async () => {
     const message = await say('ana', general.id, 'Wrong channel')
     await created(await react('ben', message.id, 'thumbs_up'))
-    const live = await followLive(chat.url, people.ben)
+    const live = await followRelay(chat.url, people.ben)
+    expect(await live.member(`channels/${general.id}`)).toBe(true)
     expect((await remove('ana', `/messages/${message.id}`)).status).toBe(204)
-    expect(await live.changes((change) => change.resource === 'messages' && String(change.key) === String(message.id) && change.operation === 'delete', 10_000)).toBe(true)
+    expect(await live.notice((notice) => notice.resource === 'messages' && notice.key === String(message.id) && notice.kind === 'delete')).toBeDefined()
     live.stop()
     expect((await api(`/messages/${message.id}`, people.ben)).status).toBe(404)
     expect(await reactionsOf('ben', message.id)).toEqual([])
@@ -96,16 +98,38 @@ describe('deleting a message', () => {
 })
 
 describe('a reaction', () => {
-  it('is its reactor’s, whoever they say it is of, and others hear of it live', async () => {
+  // Others hear of it over the relay's live query of reactions: by its key where the relay has a changes service, as
+  // on a platform; under `protobase dev`, whose relay has none, as the query's call to read again every 30 seconds,
+  // after which they read it. Only the changes heard after it was made count, so never the query's join-time one.
+  it('is its reactor’s, whoever they say it is of, and others hear of it over the relay', async () => {
     const message = await say('ana', general.id, 'Lunch at noon?')
-    const live = await followLive(chat.url, people.ana)
-    const reaction = await created(await react('ben', message.id, 'heart'))
-    expect(reaction.user_id).toBe(ids.ben)
-    expect(await live.changes((change) => change.resource === 'reactions' && String(change.key) === String(reaction.id) && change.operation === 'create', 10_000)).toBe(true)
-    live.stop()
+    const anas = await followRelay(chat.url, people.ana)
+    const changes: { resource: string; key: string }[] = []
+    const unfollow = anas.client.relay.live({ resources: ['reactions'], onChanges: (each) => changes.push(...each), onResync: () => {} })
+    try {
+      const reaction = await created(await react('ben', message.id, 'heart'))
+      expect(reaction.user_id).toBe(ids.ben)
+      const since = changes.length
+      const heard = async () => {
+        const deadline = Date.now() + 35_000
+        let read = since
+        while (Date.now() < deadline) {
+          const after = changes.slice(read).filter((change) => change.resource === 'reactions')
+          read = changes.length
+          if (after.some((change) => change.key === String(reaction.id))) return true
+          if (after.some((change) => change.key === '') && (await reactionsOf('ana', message.id)).some((each) => each.id === reaction.id)) return true
+          await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+        return false
+      }
+      expect(await heard()).toBe(true)
+    } finally {
+      unfollow()
+      anas.stop()
+    }
     expect((await react('ben', message.id, 'laugh', { user_id: ids.ana })).status).toBe(400)
     expect(await reactionsOf('ana', message.id)).toMatchObject([{ user_id: ids.ben, emoji: 'heart' }])
-  })
+  }, 45_000)
 
   it('is one per person, message and emoji', async () => {
     const message = await say('ana', general.id, 'Ship it')

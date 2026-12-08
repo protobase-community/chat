@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { unreadFilter, type ReadUpTo } from '../components/unread-filter'
 import { startChat, throwawayDatabase } from './chat-server'
 import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
 
-// Read positions and unread counts as the running app keeps them, against Postgres: each person reads and moves only
-// their own position, and counts only the messages they may read. Ana, Ben and Dan share Northwind; Dan is not in
-// Ana and Ben's private channel.
+// Read positions as the running app keeps them, against Postgres: each person reads and moves only their own
+// position, which Protobase counts the sidebar's unread messages from, among the messages they may read. Ana, Ben and
+// Dan share Northwind; Dan is not in Ana and Ben's private channel.
 
 type Headers = Record<string, string>
 type Who = 'ana' | 'ben' | 'dan' | 'superuser'
@@ -21,16 +20,6 @@ const send = (method: string, path: string, headers: Headers, body: unknown) => 
 const created = async (answer: Response) => {
   if (answer.status !== 201) throw new Error(`A create answered ${answer.status}: ${await answer.text()}`)
   return answer.json()
-}
-const say = (who: Who, channel_id: number, body: string, mentions: string[] = []) =>
-  send('POST', '/messages', people[who], { channel_id, body, mentions }).then(created)
-/** The unread messages per channel `who` counts, by channel id, as the sidebar asks for them. */
-const unread = async (who: 'ana' | 'ben' | 'dan', channels: ReadUpTo[], mentioned = false) => {
-  const filter = unreadFilter('channel_id', ids[who], channels, mentioned)!
-  const answer = await api(`/messages:aggregate?group_by=channel_id&filter=${encodeURIComponent(filter)}`, people[who])
-  expect(answer.status).toBe(200)
-  const { groups } = (await answer.json()) as { groups: { value: number; count: number }[] }
-  return Object.fromEntries(groups.map((group) => [group.value, group.count]))
 }
 
 beforeAll(async () => {
@@ -90,39 +79,19 @@ describe('a read position', () => {
   })
 })
 
-describe('the unread messages', () => {
-  let lobby: { id: number }
-  let plans: { id: number }
-
-  beforeAll(async () => {
-    lobby = await created(await send('POST', '/channels', people.ana, { name: 'lobby' }))
-    plans = await created(await send('POST', '/channels', people.ana, { name: 'secret-plans', kind: 'private', member_ids: [ids.ben] }))
-  })
-
-  it('are the others’ messages after the read position, never one’s own', async () => {
-    const read = await say('ana', lobby.id, 'Read already')
-    await say('ana', lobby.id, 'Hello all')
-    await say('ben', lobby.id, 'Hi Ana', [ids.ana])
-    await say('ana', lobby.id, 'Hi @Dan', [ids.dan])
-    expect(await unread('ben', [{ id: lobby.id, lastReadId: read.id }])).toEqual({ [lobby.id]: 2 })
-    expect(await unread('ana', [{ id: lobby.id, lastReadId: read.id }])).toEqual({ [lobby.id]: 1 })
-    expect(await unread('dan', [{ id: lobby.id, lastReadId: 0 }], true)).toEqual({ [lobby.id]: 1 })
-    expect(await unread('ben', [{ id: lobby.id, lastReadId: 0 }], true)).toEqual({})
-  })
-
-  it('leave out replies in threads, which are not in the conversation’s flow', async () => {
-    const quiet = await created(await send('POST', '/channels', people.ana, { name: 'quiet' }))
-    const thread = await say('ana', quiet.id, 'Thoughts?')
-    await send('POST', '/messages', people.ben, { channel_id: quiet.id, thread_id: thread.id, body: 'Yes, @Ana', mentions: [ids.ana] }).then(created)
-    expect(await unread('ana', [{ id: quiet.id, lastReadId: thread.id }])).toEqual({})
-    expect(await unread('ana', [{ id: quiet.id, lastReadId: thread.id }], true)).toEqual({})
-  })
-
-  it('leave out a private channel’s messages for someone outside it, though they name the channel', async () => {
-    await say('ana', plans.id, 'Only for Ben and me, @Dan', [ids.dan])
-    const both = [{ id: lobby.id, lastReadId: 0 }, { id: plans.id, lastReadId: 0 }]
-    expect(Object.keys(await unread('dan', both))).toEqual([String(lobby.id)])
-    expect(await unread('dan', both, true)).toEqual({ [lobby.id]: 1 })
-    expect(Object.keys(await unread('ben', both)).sort()).toEqual([String(lobby.id), String(plans.id)].sort())
+describe('the messages someone counts', () => {
+  it('leave out a private channel’s for someone outside it, though they name the channel', async () => {
+    const lobby = await created(await send('POST', '/channels', people.ana, { name: 'lobby' }))
+    const plans = await created(await send('POST', '/channels', people.ana, { name: 'secret-plans', kind: 'private', member_ids: [ids.ben] }))
+    for (const channel of [lobby, plans]) await created(await send('POST', '/messages', people.ana, { channel_id: channel.id, body: 'Hello', mentions: [] }))
+    const counted = async (who: 'ben' | 'dan') => {
+      const filter = encodeURIComponent(`channel_id = ${lobby.id} OR channel_id = ${plans.id}`)
+      const answer = await api(`/messages:aggregate?group_by=channel_id&filter=${filter}`, people[who])
+      expect(answer.status).toBe(200)
+      const { groups } = (await answer.json()) as { groups: { value: number; count: number }[] }
+      return groups.map((group) => group.value).sort((a, b) => a - b)
+    }
+    expect(await counted('dan')).toEqual([lobby.id])
+    expect(await counted('ben')).toEqual([lobby.id, plans.id].sort((a, b) => a - b))
   })
 })
