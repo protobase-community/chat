@@ -140,4 +140,23 @@ describe('presence', () => {
       for (const listener of [anas, bens, caras]) listener.stop()
     }
   }, 40_000)
+
+  it('is read by the people a page shows, as the page asks for it, each reading only their own', async () => {
+    const anas = await followRelay(chat.url, people.ana)
+    const shown = (who: Who) => {
+      const filter = `in(user_id, ${JSON.stringify(ids.ana)}, ${JSON.stringify(ids.ben)})`
+      return api(`/presences?filter=${encodeURIComponent(filter)}&fields=user_id,status,since`, who)
+    }
+    const users = async (answer: Response) => {
+      expect(answer.status).toBe(200)
+      return ((await answer.json()) as { items: { user_id: string }[] }).items.map((item) => item.user_id)
+    }
+    try {
+      expect(await until(() => statusOf('ana', 'ana'), 'online')).toBe('online')
+      expect(await users(await shown('ana'))).toEqual([ids.ana])
+      expect(await users(await shown('ben'))).not.toContain(ids.ana)
+    } finally {
+      anas.stop()
+    }
+  }, 40_000)
 })
