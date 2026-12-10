@@ -67,6 +67,8 @@ export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, toda
     for (const channel of channels as readonly DemoChannel[]) {
       const kind = channel.members ? 'private' : 'public'
       const members = channel.members ? tx.json(channel.members.map(userId)) : null
+      // A reset deletes #general too and its workspace stays, so its hook does not mark it again: the seed does.
+      const isDefault = channel.name === 'general' && kind === 'public' ? true : null
       // A new workspace's own #general has no topic yet: it gets the demo's.
       const [found] = await tx<{ id: number }[]>`
         update public.channels set topic = coalesce(topic, ${channel.topic})
@@ -75,8 +77,8 @@ export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, toda
       const [row] = found
         ? [found]
         : await tx<{ id: number }[]>`
-            insert into public.channels (organization_id, name, topic, author_id, kind, member_ids)
-            values (${organization.id}, ${channel.name}, ${channel.topic}, ${userId(owner)}, ${kind}, ${members})
+            insert into public.channels (organization_id, name, topic, author_id, kind, member_ids, is_default)
+            values (${organization.id}, ${channel.name}, ${channel.topic}, ${userId(owner)}, ${kind}, ${members}, ${isDefault})
             returning id`
       await post('channel_id', row!.id, messages.filter((message) => 'channel' in message && message.channel === channel.name))
     }

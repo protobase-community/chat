@@ -42,7 +42,7 @@ const userId = async (email: string) => {
 const demoState = async () => {
   const organization = await organizationId('demo')
   const channels = await sql`
-    select name, topic, kind, member_ids, author_id from public.channels where organization_id = ${organization} order by name`
+    select name, topic, kind, member_ids, is_default, author_id from public.channels where organization_id = ${organization} order by name`
   const directMessages = await sql`
     select member_ids, author_id from public.direct_messages where organization_id = ${organization} order by member_key`
   const messages = await sql`
