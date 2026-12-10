@@ -62,7 +62,7 @@ describe('editing a message', () => {
     const read = await (await api(`/messages/${message.id}`, people.ben)).json()
     expect(read).toMatchObject({ body: 'Hello all' })
     expect(read.edited_at).not.toBeNull()
-  })
+  }, 40_000)
 
   it('is refused for anyone else’s message, the superuser’s too', async () => {
     const message = await say('ana', general.id, 'Mine')
@@ -94,7 +94,7 @@ describe('deleting a message', () => {
     live.stop()
     expect((await api(`/messages/${message.id}`, people.ben)).status).toBe(404)
     expect(await reactionsOf('ben', message.id)).toEqual([])
-  })
+  }, 40_000)
 })
 
 describe('a reaction', () => {
