@@ -10,7 +10,8 @@ import { roles } from '../roles'
 export const presences = resource('presences')
   .table('presences')
   .fields({
-    user_id: f.text().readOnly(),
+    // Filterable, as pages read the presence of the people they show by it: `in(user_id, ...)`.
+    user_id: f.text().readOnly().filterable(),
     status: f.enum(['online', 'away', 'offline']).readOnly(),
     since: f.timestamp().readOnly(),
   })
