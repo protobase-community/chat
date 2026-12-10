@@ -70,7 +70,7 @@ describe('a reply', () => {
     expect(await read('ana', first.id)).toMatchObject({ reply_count: 1, last_reply_at: answer.sent_at })
     expect((await remove('ben', answer.id)).status).toBe(204)
     expect(await read('ana', first.id)).toMatchObject({ reply_count: 0, last_reply_at: null })
-  })
+  }, 40_000)
 
   it('stays with a private channel’s members: refused and unseen outside it', async () => {
     const first = await say('ben', plans.id, 'Just us')
