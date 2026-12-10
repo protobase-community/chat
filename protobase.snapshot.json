@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.138.9",
+  "protobaseVersion": "0.140.1",
   "endsAt": {
-    "file": "038_changes_relay.sql",
-    "id": "a891bff4-d576-496b-8b43-59b011f30a30"
+    "file": "041_changes.sql",
+    "id": "5a7bc2cc-689e-4346-a0b1-12d644850a99"
   },
-  "modelHash": "605fd191060d023a32d8ab2ce8f936124f6b184242b3e2f8413bff0b24dc2e8d",
+  "modelHash": "3a00b5a64a1f2f746b862befc9816c59e9a60dac5429183b645210ba32311ae5",
   "model": {
     "auth": {
       "schema": "auth",
@@ -317,7 +317,7 @@
           "triggers": {
             "channels": {
               "version": 1,
-              "digest": "ad9f88c46762c892",
+              "digest": "5d8897c8af82135f",
               "table": {
                 "name": "channels"
               }
