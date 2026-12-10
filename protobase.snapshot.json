@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.133.0",
+  "protobaseVersion": "0.140.1",
   "endsAt": {
-    "file": "036_changes.sql",
-    "id": "6e568d45-af9d-4094-a7b1-1e77a13fc47f"
+    "file": "041_changes.sql",
+    "id": "5a7bc2cc-689e-4346-a0b1-12d644850a99"
   },
-  "modelHash": "2ea081c3afc26b35247104772bf709201b00eaceeba528b5ea254a6d32c262d7",
+  "modelHash": "3a00b5a64a1f2f746b862befc9816c59e9a60dac5429183b645210ba32311ae5",
   "model": {
     "auth": {
       "schema": "auth",
@@ -15,7 +15,7 @@
       "scopedTablesCarryOrganization": true,
       "modules": {
         "auth": {
-          "lastStep": 6,
+          "lastStep": 8,
           "tables": {
             "user": {
               "name": "user",
@@ -111,6 +111,29 @@
                 "expires_at": "expires_at",
                 "alg": "alg",
                 "crv": "crv"
+              },
+              "indexes": {}
+            },
+            "token_revocation": {
+              "name": "token_revocation",
+              "scope": "global",
+              "columns": {
+                "user_id": "user_id",
+                "session_id": "session_id",
+                "organization_id": "organization_id",
+                "revoked_at": "revoked_at",
+                "rev": "rev",
+                "visible_since": "visible_since"
+              },
+              "indexes": {
+                "token_revocation_visible_since_idx": "token_revocation_visible_since_idx"
+              }
+            },
+            "token_revision": {
+              "name": "token_revision",
+              "scope": "global",
+              "columns": {
+                "rev": "rev"
               },
               "indexes": {}
             },
@@ -313,6 +336,13 @@
                 "name": "messages"
               }
             },
+            "presences": {
+              "version": 1,
+              "digest": "fe76c7601f973882",
+              "table": {
+                "name": "presences"
+              }
+            },
             "read_positions": {
               "version": 1,
               "digest": "64299bd2bb8726c1",
@@ -394,14 +424,22 @@
       "relay": {
         "lastStep": 1,
         "replaceables": {
-          "sessions": 1,
+          "sessions": 2,
           "members": 3
         },
         "names": {
-          "sessions": "\"auth\".\"session\""
+          "sessions": "\"auth\".\"session\"",
+          "session_expires_at": "\"expires_at\""
         },
         "resources": {
           "members": {
+            "channels": {
+              "version": 1,
+              "digest": "60a22e17d4110764",
+              "table": {
+                "name": "channels"
+              }
+            },
             "direct_messages": {
               "version": 1,
               "digest": "ecf99936e4823afe",
@@ -409,8 +447,22 @@
                 "name": "direct_messages"
               }
             }
+          },
+          "organization": {
+            "member": {
+              "version": 1,
+              "digest": "55d2e8c010c923bc",
+              "table": {
+                "schema": "auth",
+                "name": "member"
+              }
+            }
           }
         }
+      },
+      "limits": {
+        "lastStep": 2,
+        "replaceables": {}
       }
     }
   },
@@ -828,6 +880,18 @@
       "auth.staff_sign_in.user_id",
       "auth.staff_sign_in_session_id_idx",
       "auth.staff_sign_in_started_at_idx",
+      "auth.token_revision",
+      "auth.token_revision.id",
+      "auth.token_revision.rev",
+      "auth.token_revocation",
+      "auth.token_revocation.id",
+      "auth.token_revocation.organization_id",
+      "auth.token_revocation.rev",
+      "auth.token_revocation.revoked_at",
+      "auth.token_revocation.session_id",
+      "auth.token_revocation.user_id",
+      "auth.token_revocation.visible_since",
+      "auth.token_revocation_visible_since_idx",
       "auth.two_factor",
       "auth.two_factor.backup_codes",
       "auth.two_factor.failed_verification_count",

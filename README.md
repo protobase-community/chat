@@ -58,8 +58,10 @@ Keep the private key out of the repository: anyone holding it can push to every 
 the bell still shows the notifications, and browsers get no push.
 
 Check a change with `bun run typecheck`, `bun run test`, `bun run build` and, after `bun run db:migrate`,
-`bun run doctor`, as CI does. The tests in `test/` make a database of their own on `DATABASE_URL`'s server and run the
-app on it with `protobase dev`.
+`bun run doctor`, as CI does. The tests in `test/` but `test/locales.test.ts` make a database of their own on
+`DATABASE_URL`'s server and run the app on it with `protobase dev`; without a `DATABASE_URL`, `bun run test` runs the
+unit tests alone and says so. `bun run test:unit` runs only the unit tests, `test/locales.test.ts` among them, and
+`bun run test:app` only the rest of `test/`, which fail without a database.
 
 ## What it does
 
@@ -80,7 +82,8 @@ app on it with `protobase dev`.
 | Private channels, which only their members see, read and post in; their creator adds and takes off members | This version |
 | Direct messages between two or more people, under "Direct messages" and named after the other people | This version |
 | Starting a direct message with the same people again opens the one they have | This version |
-| Unread conversations in bold in the sidebar, with a count of unread mentions, or of a direct message's unread messages, updated live | This version |
+| Unread conversations in bold in the sidebar, with a count of their unread messages, updated live | This version |
+| "typing…" beside a conversation in the sidebar while someone writes in it, wherever the reader is | This version |
 | Opening a conversation on a "New messages" line above the first unread message | This version |
 | Notifications of mentions and direct messages in the bell and as browser push, opening the conversation | This version |
 | Editing and deleting one's own messages, "(edited)" under a changed one, both reaching others live | This version |
@@ -89,11 +92,11 @@ app on it with `protobase dev`.
 | On a touch screen, a tap or long-press on a message opens its actions, in a sheet at mobile width: react, reply in thread, copy its text, and edit or delete it where allowed | This version |
 | Replying in a thread, in a panel beside the conversation, with mentions and files: the conversation shows under a message its number of replies and when the last came, both live | This version |
 | Workspace moderators, its owners and the admins they pick, who delete anyone's message in a conversation they read, never edit it | This version |
-| Who is online or away beside their name, in a direct message's header, the sidebar's direct messages and the Members page, which a workspace's owners and admins open: online while a page of theirs shows and was used in the last 10 minutes, several tabs counting as one | This version |
+| Who is online, away or offline beside their name, in a direct message's header, the sidebar's direct messages and the Members page, which a workspace's owners and admins open: online while a page of theirs shows, away while all are hidden, several tabs and devices counting as one | This version |
 | "Set a status" in the profile menu: busy, do not disturb or a text such as "Having lunch", with when it clears, shown beside the name whether or not the person has a page open | This version |
 | Do not disturb holds a person's push notifications, keeping them in the bell | This version |
 | "Name is typing…" above the composer, and the thread's, while others write there | This version |
-| Message search | Later |
+| Message search from the top bar: each result shows its text and opens the message's channel or direct message; "Search messages" in the profile menu lists every match, newest first, with where it was written. Only messages of conversations the reader may read are found | This version |
 | Voice and video calls in a channel or direct message, with screen sharing, peer to peer between the browsers, for a small group: **Start call** in its header, or "Call in progress · 3 · Join" while one goes on, live | This version |
 | The call beside the conversation's messages, above them on a phone, so what people write during a call is the conversation's own messages | This version |
 | A direct message's call rings its other people on any page of the chat, with Accept and Decline, and a missed call stays in the bell; someone on do not disturb is not rung, and finds the call in their bell | This version |
@@ -102,6 +105,12 @@ app on it with `protobase dev`.
 <gap>A group direct message's row in the sidebar cannot show its people's dots and status marks because a sidebar mark naming more than one person is not implemented.</gap> Its tooltip says them, such as "Sam Okafor: Online; Lena Fischer: Away, On vacation", and so does the conversation's header.
 
 <gap>The sidebar cannot mark more than a person's first 100 channels and 100 direct messages because unread counts over more conversations are not implemented.</gap>
+
+<gap>A search result cannot open a reply's thread or scroll to the message because opening a conversation at a given message is not implemented.</gap> It opens the message's channel or direct message, where a reply's thread is on its first message.
+
+<gap>The top bar's search cannot show the newest matches first because an order for the global search's results is not implemented.</gap> It shows the first five matches, oldest first; "Search messages" lists them all, newest first.
+
+<gap>The messages list cannot drop its "New message" button because hiding a list's create button while the API takes creates is not implemented.</gap> Its form posts a message, mentioning nobody, into the channel or direct message chosen; messages are written in their conversation.
 
 <gap>A conversation with more unread messages than one page of 50 cannot show its "New messages" line because opening on a message before the latest page is not implemented.</gap> It opens at the end, still bold in the sidebar until read there.
 
@@ -139,7 +148,15 @@ app on it with `protobase dev`.
 
 <gap>Someone who has the conversation open still gets a notification of its new messages because telling whether it is in front of them is not implemented.</gap>
 
-<gap>The page's presence and the sidebar's unread marks cannot come from Protobase's server-driven UI, so the chat tracks them with its own code in `components/`, because Protobase's presence and unread marks in pages work only over a realtime relay, which the chat does not run yet.</gap>
+<gap>A page cannot show someone's presence until it next changes because reading the presence of the people one shares a workspace with is not implemented.</gap> Each person reads only their own presence record, and the others' reach a page as the relay tells of their changes.
+
+<gap>Reactions cannot reach others at once under `protobase dev` because a change stream for its relay is not implemented.</gap> They arrive within 30 seconds there.
+
+<gap>A message that arrives while the sidebar first counts unread messages cannot mark its conversation until the next count because Protobase's unread counts do not keep the notices heard meanwhile.</gap> Reconnecting or reloading counts again.
+
+<gap>Deleting a message cannot lower its conversation's unread count because Protobase's unread counts do not count again after a deletion.</gap> Reconnecting or reloading counts again.
+
+<gap>A thread's replies cannot be left out of a conversation's unread count because an unread count without replies is not implemented.</gap> Opening the conversation clears them; a reply that came after its last message read counts again after a reload.
 
 ## How Protobase builds it
 
@@ -151,6 +168,12 @@ app on it with `protobase dev`.
   `create: 'everyone'` lets anyone signed in start a workspace of their own, on Protobase's
   [first organization](https://docs.protobase.net/reference/auth/#first-organization-and-start-address) screen, which
   `names` and `createDescription` word as a workspace.
+- **Messages are found by Protobase's search.** `.search((r) => [r.body])` in `config/messages/data.ts` makes the top
+  bar's [global search](https://docs.protobase.net/reference/ui-config/) find messages by their words, through the
+  messages API with the reader's own access, so a private conversation's messages are found only by its members.
+  `db/migrations/035_message_search.sql` adds the pg_trgm index the search reads. A result links to the message's
+  channel or direct message: `.recordOpens([...])` in `config/messages/ui.ts` opens `/messages/<id>` in the first of
+  them its fields fill. Its standard page, shown only when neither is in reach, links to them with its actions.
 - **A new workspace starts with #general.** `onOrganizationCreated` in `auth/hooks.ts`, Protobase's
   [auth hooks](https://docs.protobase.net/reference/auth/), adds a public #general, its creator's, when a workspace is
   created, by any route, marked `is_default`. A workspace made before it keeps the channels it has.
@@ -231,30 +254,29 @@ app on it with `protobase dev`.
   files, so the page deletes its files first in the same batch: a delete through the API also schedules each stored
   file's deletion ([deleting files](https://docs.protobase.net/reference/files/#deleting-files)). Files show under the
   message's text: an image as a preview linking to it, any other file as a link that downloads it.
+- **Realtime through a relay.** `realtime.relay` in `protobase.config.ts` hands every page's realtime connection to
+  Protobase's [realtime relay](https://docs.protobase.net/reference/realtime-relay/), which holds the sockets, so the
+  app and its database sleep while people stay connected and nobody writes; a write wakes the app, which tells the relay
+  what changed. Each channel and direct message is a relay channel: a public channel, whose `member_ids` is null,
+  reaches its whole workspace (`organization: 'when-null'`), a private one and a direct message the people their
+  `member_ids` lists, which `protobase migration` keeps in `realtime.members` (`db/migrations/038_changes_relay.sql`).
+  A platform that runs the relay, such as Protobase Cloud, gives its address and keys as `PROTOBASE_REALTIME_RELAY_*`;
+  `protobase dev` runs one of its own, and `bun run doctor` takes them from `.env`.
 - **Live updates.** `.live()` on channels, direct messages, messages and reactions, with the jobs schema and change capture that
   `protobase migration` wrote (`db/migrations/008_jobs.sql` and `009_changes.sql`), tells each open page which records
-  changed, only of its own workspace and never their values; the conversation page reads the new messages through
-  the API as its reader, so a private conversation's messages reach only its members
+  changed, only of its own workspace and never their values: a message's change as a notice on its conversation's relay
+  channel, so it reaches only those the conversation does, and a reaction over the relay's live query of reactions. The
+  conversation page reads the new messages through the API as its reader
   ([live updates](https://docs.protobase.net/reference/live/)). Attachments, written and deleted only with their
   message, are not live: the page reads a message's files when the message shows.
-- **Who is online or away.** Every record has a [channel](https://docs.protobase.net/reference/channels/), which
-  whoever may read the record joins with `client.channel(resource, key)`: presence and short-lived broadcasts, never
-  stored. A workspace's presence is on its own record, `workspaces` (`config/workspaces/data.ts`), one per workspace,
-  keyed by its organization id, whose `.tenant()` rule lets each member read only their own: so only a workspace's
-  members join its channel, and someone of another is refused as for a record that does not exist. The chat adds the
-  record the first time a member of a new workspace opens it (`workspace-channel.ts`), reading it first, so it needs
-  no code in the sign-in. `PresenceTracker` (`presence-tracker.tsx`), drawn on every page through the shell's
-  `actions` in `protobase.ui.tsx` and showing nothing, tracks the page as `online` while it shows and was clicked, typed
-  or scrolled in within `idleAfterMs`, 10 minutes (`presence.ts`), and `away` once it hides or idles that long
-  (`follow-activity.ts`). The channel takes 5 presence updates in 30 seconds, so it tracks the latest at most once in 7
-  seconds. Each page is one entry, and a person is online when any of theirs is (`peopleActivity`); closing the page
-  leaves at once, and a page whose network went away leaves within 12 seconds. `useWorkspacePresence`
-  (`use-workspace-presence.ts`) is the app's `presence` in `protobase.ui.tsx`: Protobase calls it once a page and
-  draws its own online or away dot from it, beside each member's status on the Members page. In the sidebar, the
-  `directMessages` marks hook (`use-direct-message-marks.ts`) names a one-to-one direct message's other person, so
-  the row shows their dot, busy or do not disturb mark and, on hover, status text; a group's row says its people's in
-  its tooltip. A direct message's header shows it for each of its other people, as its `members` option
-  does.
+- **Who is online, away or offline.** `presence` in `realtime.relay` has the relay report each person's presence,
+  combined over their pages and devices: online while a page shows, away while all are hidden, offline once none is
+  connected. Protobase keeps it in the chat's `presences` (`config/presences/data.ts`, `db/migrations/037_presences.sql`),
+  one record per person that only the relay writes, and tells everyone who shares a channel with them of each change;
+  each person reads their own record alone. Protobase draws the dot beside each member's status on the Members page and
+  in a direct message's header. In the sidebar, the `directMessages` marks hook (`use-direct-message-marks.ts`) names
+  a one-to-one direct message's other person, so the row shows their dot, busy or do not disturb mark and, on hover,
+  status text; a group's row says its people's in its tooltip.
 - **Setting a status.** `status: {}` in `protobase.config.ts` turns on Protobase's
   [status](https://docs.protobase.net/reference/status/), with the table `protobase migration` wrote
   (`db/migrations/021_status.sql`): "Set a status" in the profile menu, busy, do not disturb or a text, with when it
@@ -264,9 +286,10 @@ app on it with `protobase dev`.
 - **Do not disturb.** The chat's notifications go through `sendNotification`, which pushes nothing to a person on do
   not disturb and still keeps the notification in their history, so the bell shows it: the chat has no code of its own
   for it.
-- **Who is typing.** `typing: true` on a conversation page sends and shows typing over the channel of the
-  conversation's own record, `channels/<id>` or `direct_messages/<id>`, so only those who read it hear it, a private
-  channel's or a direct message's members alone: "Name is typing…" above the box, and a thread's own in its panel.
+- **Who is typing.** `typing: true` on a conversation page sends and shows typing over the conversation's relay
+  channel, `channels/<id>` or `direct_messages/<id>`, so only those it reaches hear it, a private channel's or a direct
+  message's members alone: "Name is typing…" above the box, and a thread's own in its panel. `typing: true` in the
+  sidebar's `nav` of channels and direct messages says "typing…" beside the conversation, wherever the reader is.
 - **The conversation page.** `.record({ conversation })` in `config/channels/ui.ts` and `config/direct_messages/ui.ts`
   makes a conversation's record page Protobase's
   [conversation page](https://docs.protobase.net/reference/ui-config/#conversation-pages), with no component of the
@@ -296,16 +319,11 @@ app on it with `protobase dev`.
 - **Unread, counted as each reader.** `read_positions` (`config/read_positions/data.ts`) keeps how far each person has
   read each conversation, the newest message id: its read and update rules are the row filter `user_id = me`, the
   superuser's too, `.author()` stamps the person, `.parent(..., 'read')` keeps it to a conversation they read, and a
-  database trigger only moves it forward, so an older tab never marks read messages unread. The sidebar's
-  `nav({ recent: { ..., marks: 'unread' } })` on channels and direct messages names the `unread` marks hook of
-  `protobase.ui.tsx` ([marks per reader](https://docs.protobase.net/reference/sidebar/#marks-per-reader)),
-  `components/use-unread-marks.ts`: as the signed-in person (`useSignedInUser()`), it lists their conversations and read
-  positions and counts the messages of the flow, replies in threads left out, after those by others with `client.aggregate('messages', { groupBy: 'channel_id' })`,
-  once for the unread and once for those whose `mentions` hold them. The counts go through the messages API's own read
-  rules, so a private conversation someone is not in never counts, and it counts again whenever the live stream tells
-  of a message or read position changed, so a deleted unread message drops out of the count. While it counts first, and
-  after a count fails, it answers no marks (`follow-unread.ts`), so the sidebar lists the conversations unmarked: a
-  marks hook that throws stops the whole sidebar. The conversation page's `readPosition` reads the position on
+  database trigger only moves it forward, so an older tab never marks read messages unread. `unread: true` in the
+  sidebar's `nav` of channels and direct messages has Protobase count each conversation's messages by others after the
+  reader's position, as the reader, so a private conversation someone is not in never counts, and add the relay's
+  notices of new messages without reading again
+  ([typing and unread](https://docs.protobase.net/reference/sidebar/#typing-and-unread-from-the-relay)). The conversation page's `readPosition` reads the position on
   opening, opens on a "New messages" line above the first message after it by someone else, and moves the position
   to the newest message once the reader is at the end.
 - **Notifications from the server.** `notifications: {}` in `protobase.config.ts` turns on Protobase's
@@ -368,7 +386,7 @@ GitHub repository**. Protobase keeps the app in sync with the repository and dep
 `config/<name>/data.ts` and its screens in `config/<name>/ui.ts`, all exported from `config/index.ts`, and
 `protobase dev` and `protobase serve` serve the API and the app from them.
 
-- Tested with Protobase **0.133.0**, and CI runs against it. The app is bundled: the `@protobase/*` packages are dev
+- Tested with Protobase **0.138.9**, and CI runs against it. The app is bundled: the `@protobase/*` packages are dev
   dependencies in the tilde range of that release, and dev, the build and the `db:*` scripts (`protobase run`) use the
   CLI's own copies, so a newer CLI within the range updates the app with no change to its files. `tsconfig.json`
   extends the `.protobase/tsconfig.json` that `protobase types` writes, so the editor types the CLI's copies too. To
