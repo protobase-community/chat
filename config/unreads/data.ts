@@ -6,11 +6,11 @@ const mine = (ctx: AccessContext) => where.eq('user_id', ctx.user!.id!)
 
 /**
  * public.unreads: one row per person and conversation they are in, a channel or a direct message, exactly one of them:
- * whether it has a message they have not read, and how many of those mention them, a message in a direct message
- * counting as one that mentions everyone else in it. The database keeps them (db/migrations/042_unreads.sql): a new
- * message marks the row unread only when it was read, so a busy conversation writes it once, and counts each mention;
- * opening the conversation, which moves the person's read position, reads it again. `message_id` is the message that
- * changed it last. Each person reads only their own, the sidebar as one live query of all of them.
+ * the newest message they read, and how many since mention them, a message in a direct message counting as one that
+ * mentions everyone else in it. The database keeps them (db/migrations/043_channel_heads.sql): a message writes only
+ * the rows of the people it mentions, and opening the conversation, which moves the person's read position, moves
+ * `last_read_id` and clears the count. A channel is unread while its head is past `last_read_id`. `message_id` is the
+ * mention that changed it last. Each person reads only their own, the sidebar as one live query of all of them.
  */
 export const unreads = resource('unreads')
   .table('unreads')
@@ -20,7 +20,7 @@ export const unreads = resource('unreads')
     user_id: f.text().readOnly().filterable(),
     channel_id: f.relation('channels').optional().readOnly().filterable(),
     direct_message_id: f.relation('direct_messages').optional().readOnly().filterable(),
-    unread: f.boolean().readOnly(),
+    last_read_id: f.integer().optional().readOnly(),
     mention_count: f.integer().readOnly(),
     message_id: f.integer().optional().readOnly(),
   })
@@ -34,6 +34,5 @@ export const unreads = resource('unreads')
     update: () => false,
     delete: () => false,
   })
-  // The first message after a read can mark every member's row of a channel unread at once: no trigger copies those
-  // writes for live updates, which the live queries read from the WAL.
+  // No trigger copies their writes for live updates, which the live queries read from the WAL.
   .live({ triggers: false })

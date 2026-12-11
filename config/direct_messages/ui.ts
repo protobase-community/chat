@@ -26,7 +26,7 @@ export const directMessagesView = view<typeof directMessages>('direct_messages')
       field: 'direct_message_id',
       members: 'member_ids',
       readPosition: { resource: 'read_positions', field: 'direct_message_id', message: 'last_read_id' },
-      unreads: { resource: 'unreads', field: 'direct_message_id', unread: 'unread', mentions: 'mention_count' },
+      unreads: { resource: 'unreads', field: 'direct_message_id', lastRead: 'last_read_id', mentions: 'mention_count' },
       call: callFunctions.direct_messages,
       placeholder: 'Write a message',
       empty: 'This is the start of your conversation.',

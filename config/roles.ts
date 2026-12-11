@@ -1,7 +1,7 @@
 import { defineRoles } from '@protobase/schema'
 
 /** What everyone in a workspace does, a moderator too, since a session acts with one role at a time. */
-const participating = ['channels.read', 'channels.create', 'direct_messages.read', 'direct_messages.create', 'messages.read', 'messages.create', 'messages.update', 'reactions.read', 'reactions.create', 'reactions.delete', 'read_positions.read', 'read_positions.create', 'read_positions.update', 'attachments.read', 'attachments.create', 'presences.read', 'unreads.read'] as const
+const participating = ['channels.read', 'channels.create', 'direct_messages.read', 'direct_messages.create', 'messages.read', 'messages.create', 'messages.update', 'reactions.read', 'reactions.create', 'reactions.delete', 'read_positions.read', 'read_positions.create', 'read_positions.update', 'attachments.read', 'attachments.create', 'presences.read', 'unreads.read', 'channel_heads.read'] as const
 
 /**
  * A workspace's participants read and start its channels and direct messages and post in them; the access rules of
@@ -13,7 +13,7 @@ const participating = ['channels.read', 'channels.create', 'direct_messages.read
  * their own messages and files (`.own`, by `.owner()`), and a moderator, a workspace's owners and the admins they
  * pick, any they read, never editing them.
  */
-export const roles = defineRoles<'attachments' | 'channels' | 'direct_messages' | 'messages' | 'presences' | 'reactions' | 'read_positions' | 'unreads'>({
+export const roles = defineRoles<'attachments' | 'channel_heads' | 'channels' | 'direct_messages' | 'messages' | 'presences' | 'reactions' | 'read_positions' | 'unreads'>({
   admin: ['*'],
   participant: [...participating, 'messages.delete.own', 'attachments.delete.own'],
   moderator: [...participating, 'messages.delete', 'attachments.delete'],
