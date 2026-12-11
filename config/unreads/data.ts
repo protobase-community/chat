@@ -34,4 +34,6 @@ export const unreads = resource('unreads')
     update: () => false,
     delete: () => false,
   })
-  .live()
+  // The first message after a read can mark every member's row of a channel unread at once: no trigger copies those
+  // writes for live updates, which the live queries read from the WAL.
+  .live({ triggers: false })

@@ -2,10 +2,10 @@
   "format": 1,
   "protobaseVersion": "0.14.2",
   "endsAt": {
-    "id": "f61fd1d8-e538-4727-9357-b87a37d67c2d",
+    "id": "aace1468-fc6b-4d7c-b6cf-c0d3d3cf324e",
     "after": "5a7bc2cc-689e-4346-a0b1-12d644850a99"
   },
-  "modelHash": "72e80bc7e552026cec47a82a4cdffa93b4dac3dc1ed835108bdd4ed37e24304a",
+  "modelHash": "467e79469376a58fbdb68ef26dd817e1d94cfcfeafbb03a618aea382dc800640",
   "model": {
     "auth": {
       "schema": "auth",
@@ -355,13 +355,6 @@
               "digest": "efacd55a9d9b3425",
               "table": {
                 "name": "reactions"
-              }
-            },
-            "unreads": {
-              "version": 1,
-              "digest": "e144fc837bb84c34",
-              "table": {
-                "name": "unreads"
               }
             }
           }
