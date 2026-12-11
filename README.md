@@ -63,6 +63,14 @@ Check a change with `bun run typecheck`, `bun run test`, `bun run build` and, af
 unit tests alone and says so. `bun run test:unit` runs only the unit tests, `test/locales.test.ts` among them, and
 `bun run test:app` only the rest of `test/`, which fail without a database.
 
+`bun run test:roundtrip` measures how long a message takes from one person's post to another person's WebSocket, in a
+channel they share and in a direct message, on the stack the app runs on in production: the built app under
+`protobase serve`, Protobase's realtime relay, from the release Protobase Cloud runs, and an nginx edge in front of
+both that passes the relay's socket routes to it (`test/roundtrip/compose.yml`), over the Postgres of
+`docker-compose.yml`. It needs Docker and ports 4000, 5180, 5181 and 55432; it starts them, prints the minimum, median,
+95th percentile and maximum of each path, and stops them again. It fails only when a message does not arrive within
+5 seconds. `bun run test` and CI leave it out: it runs only with `CHAT_ROUNDTRIP_TEST=true`, which the script sets.
+
 ## What it does
 
 | Feature | Here |
