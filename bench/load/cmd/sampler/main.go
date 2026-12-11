@@ -1,5 +1,6 @@
 // Command sampler records the server side of a load benchmark run until it is stopped: each container's CPU and
-// memory, and Postgres's statement statistics. See bench/load/README.md.
+// memory, Postgres's statement statistics and WAL, what its processes wait on, and how long a fresh connection takes.
+// See bench/load/README.md.
 package main
 
 import (
@@ -30,7 +31,9 @@ func run() error {
 	project := flag.String("project", "chat-load", "the compose project whose containers it samples")
 	socket := flag.String("docker", "/var/run/docker.sock", "the Docker Engine API's socket")
 	database := flag.String("database", os.Getenv("DATABASE_URL"), "the app's database, with pg_stat_statements; defaults to DATABASE_URL")
-	every := flag.Duration("statements-every", 5*time.Second, "how often it snapshots pg_stat_statements")
+	every := flag.Duration("statements-every", 5*time.Second, "how often it snapshots pg_stat_statements and the WAL")
+	waitsEvery := flag.Duration("waits-every", 200*time.Millisecond, "how often it samples pg_stat_activity's wait events")
+	connectEvery := flag.Duration("connect-every", time.Second, "how often it times a fresh connection")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
@@ -41,6 +44,12 @@ func run() error {
 		return err
 	}
 	defer conn.Close(context.Background())
+	// The wait events have a connection of their own, so a slow snapshot does not hold them up.
+	waitsConn, err := pgx.Connect(ctx, *database)
+	if err != nil {
+		return err
+	}
+	defer waitsConn.Close(context.Background())
 
 	var files []*csvFile
 	open := func(name string, header ...string) *csvFile {
@@ -54,6 +63,9 @@ func run() error {
 	containers := open("containers.csv", "service", "sampled_at", "cpu_ns", "memory_bytes")
 	statements := open("statements.csv", "sampled_at", "query_id", "calls", "total_exec_ms", "rows", "blocks_hit", "blocks_read")
 	queries := open("queries.csv", "query_id", "query")
+	wal := open("wal.csv", "sampled_at", "records", "fpi", "bytes", "buffers_full", "writes", "write_ms", "fsyncs", "fsync_ms")
+	waits := open("waits.csv", "sampled_at", "backend_type", "state", "wait_event_type", "wait_event", "backends")
+	connects := open("connects.csv", "started_at", "ms", "error")
 
 	samples := make(chan containerSample, 64)
 	var following sync.WaitGroup
@@ -111,8 +123,33 @@ func run() error {
 				strconv.FormatFloat(s.totalExecMs, 'f', 3, 64), strconv.FormatInt(s.rows, 10),
 				strconv.FormatInt(s.blocksHit, 10), strconv.FormatInt(s.blocksRead, 10))
 		}
+		w, err := sampleWAL(ctx, conn)
+		if err != nil {
+			return err
+		}
+		wal.write(w.fields()...)
 		return nil
 	}
+
+	// The wait events and the connection times, each on its own pace. Failing wait events stop the sampler; a failed
+	// connection is a sample like any other.
+	var background sync.WaitGroup
+	var waitsFailed error
+	background.Add(2)
+	go func() {
+		defer background.Done()
+		waitsFailed = repeat(ctx, *waitsEvery, func(ctx context.Context) error { return sampleWaits(ctx, waitsConn, waits) })
+		if waitsFailed != nil {
+			stop()
+		}
+	}()
+	go func() {
+		defer background.Done()
+		_ = repeat(ctx, *connectEvery, func(ctx context.Context) error {
+			timeConnect(ctx, *database, connects)
+			return nil
+		})
+	}()
 
 	looking := time.NewTicker(2 * time.Second)
 	snapshots := time.NewTicker(*every)
@@ -142,6 +179,7 @@ func run() error {
 
 	// Whether it stopped or failed, what was sampled is written out.
 	stop()
+	background.Wait()
 	following.Wait()
 	close(samples)
 	<-written
@@ -149,7 +187,26 @@ func run() error {
 	for _, file := range files {
 		closed = append(closed, file.close())
 	}
-	return errors.Join(append([]error{failed}, closed...)...)
+	return errors.Join(append([]error{failed, waitsFailed}, closed...)...)
+}
+
+// repeat samples every interval, starting now, until the context ends, which is no failure, or a sample fails.
+func repeat(ctx context.Context, interval time.Duration, sample func(context.Context) error) error {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		if err := sample(ctx); err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		select {
+		case <-ticker.C:
+		case <-ctx.Done():
+			return nil
+		}
+	}
 }
 
 func micros(at time.Time) string { return strconv.FormatInt(at.UnixMicro(), 10) }

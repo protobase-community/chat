@@ -16,6 +16,15 @@ where received_at < (select ended_at from phases where phase = 'drain');
 create or replace table containers as select * from read_csv('containers.csv');
 create or replace table statements as select * from read_csv('statements.csv');
 create or replace table queries as select * from read_csv('queries.csv', types = {'query': 'varchar'});
+-- The sampler's files are typed here, so one with no rows yet, such as after a short run, still loads.
+create or replace table wal as select * from read_csv('wal.csv', types = {
+  'sampled_at': 'bigint', 'records': 'bigint', 'fpi': 'bigint', 'bytes': 'bigint', 'buffers_full': 'bigint',
+  'writes': 'bigint', 'write_ms': 'double', 'fsyncs': 'bigint', 'fsync_ms': 'double'});
+create or replace table waits as select * from read_csv('waits.csv', types = {
+  'sampled_at': 'bigint', 'backend_type': 'varchar', 'state': 'varchar', 'wait_event_type': 'varchar',
+  'wait_event': 'varchar', 'backends': 'bigint'});
+create or replace table connects as select * from read_csv('connects.csv', types = {
+  'started_at': 'bigint', 'ms': 'double', 'error': 'varchar'});
 create or replace table loadgen as select * from read_json('loadgen.json');
 
 create or replace macro phase_start(name) as (select started_at from phases where phase = name);
@@ -130,3 +139,42 @@ select s.calls, round(s.ms, 0) as total_ms, round(s.ms / s.calls, 2) as mean_ms,
   left(regexp_replace(q.query, '\s+', ' ', 'g'), 100) as query
 from spent s join queries q using (query_id)
 where s.calls > 0 order by s.ms desc limit 15;
+
+.print ''
+.print 'Postgres WAL, by phase: MiB written, full-page images, times the WAL buffers were full, and write and fsync ms'
+.print 'Between two 5 second snapshots in different phases, the WAL counts for both, as "<phase> to <phase>".'
+with steps as (
+  select lag(sampled_at) over w as from_at, sampled_at as to_at, bytes - lag(bytes) over w as bytes,
+    fpi - lag(fpi) over w as fpi, buffers_full - lag(buffers_full) over w as buffers_full,
+    write_ms - lag(write_ms) over w as write_ms, fsync_ms - lag(fsync_ms) over w as fsync_ms
+  from wal window w as (order by sampled_at)
+),
+spans as (
+  select s.*,
+    coalesce((select phase from phases where s.from_at >= started_at and s.from_at < ended_at), 'no phase') as first,
+    coalesce((select phase from phases where s.to_at > started_at and s.to_at <= ended_at), 'no phase') as last
+  from steps s where s.bytes is not null
+)
+select case when first = last then first else first || ' to ' || last end as phase,
+  round(sum(bytes) / 1048576, 1) as mib, sum(fpi) as fpi, sum(buffers_full) as buffers_full,
+  round(sum(write_ms), 0) as write_ms, round(sum(fsync_ms), 0) as fsync_ms
+from spans group by all order by min(from_at);
+
+.print ''
+.print 'Fresh connections to Postgres, by phase, in ms: does a new connection wait too?'
+select p.phase, count(*) as connections, count(c.error) as failed, round(quantile_cont(c.ms, 0.5), 1) as p50,
+  round(quantile_cont(c.ms, 0.99), 1) as p99, round(max(c.ms), 1) as max
+from connects c join phases p on c.started_at >= p.started_at and c.started_at < p.ended_at
+group by p.phase, p.started_at order by p.started_at;
+
+.print ''
+.print 'Measured: what the busy client connections wait on, by 200 ms sample, on average and at most'
+with measured as (
+  select * from waits where sampled_at >= phase_start('measured') and sampled_at < phase_end('measured')
+),
+samples as (select count(distinct sampled_at) as n from measured)
+select m.state, coalesce(m.wait_event_type || ':' || m.wait_event, 'on CPU') as waiting_on,
+  round(sum(m.backends) / any_value(s.n), 2) as mean_backends, max(m.backends) as max_backends
+from measured m, samples s
+where m.backend_type = 'client backend' and m.state <> 'idle'
+group by all order by mean_backends desc limit 10;

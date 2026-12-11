@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"math/rand/v2"
@@ -24,6 +25,7 @@ func run() error {
 	out := flag.String("out", "/run", "the folder the run's records go to")
 	active := flag.Int("active", 1000, "members signed in and connected at once: member-1 to member-<active>")
 	password := flag.String("password", os.Getenv("LOAD_PASSWORD"), "the members' password; defaults to LOAD_PASSWORD")
+	database := flag.String("database", os.Getenv("DATABASE_URL"), "the app's database, checkpointed before the first send; defaults to DATABASE_URL")
 	interval := flag.Duration("interval", time.Minute, "how often each client sends a message, on average, at the full rate")
 	directShare := flag.Float64("direct-share", 0.5, "the share of messages that go to a direct message rather than a public channel")
 	partners := flag.Int("direct-partners", 2, "how many direct messages each client opens, with the clients after it")
@@ -32,10 +34,14 @@ func run() error {
 	measure := flag.Duration("measure", 30*time.Second, "how long the full rate holds, measured")
 	drain := flag.Duration("drain", 10*time.Second, "how long the clients keep listening after the last send")
 	settleLimit := flag.Duration("settle-limit", 10*time.Minute, "how long the app may take to catch up with the setup before the run fails")
+	checkpointLimit := flag.Duration("checkpoint-limit", 5*time.Minute, "how long the checkpoint before the first send may take before the run fails")
 	seed := flag.Uint64("seed", 1, "the seed of the random sends, so two runs send alike")
 	flag.Parse()
 	if *password == "" {
 		return fmt.Errorf("no password: set -password or LOAD_PASSWORD")
+	}
+	if *database == "" {
+		return fmt.Errorf("no database: set -database or DATABASE_URL")
 	}
 	if *active < 1 {
 		return fmt.Errorf("-active must be 1 or more, not %d", *active)
@@ -46,7 +52,8 @@ func run() error {
 	settings := map[string]any{
 		"app": *appURL, "active": *active, "interval": interval.String(), "direct_share": *directShare,
 		"direct_partners": *partners, "setup_concurrency": *concurrency, "warmup": warmup.String(),
-		"measure": measure.String(), "drain": drain.String(), "settle_limit": settleLimit.String(), "seed": *seed,
+		"measure": measure.String(), "drain": drain.String(), "settle_limit": settleLimit.String(),
+		"checkpoint_limit": checkpointLimit.String(), "seed": *seed,
 	}
 
 	transport := &http.Transport{MaxIdleConns: 2 * *active, MaxIdleConnsPerHost: 2 * *active, IdleConnTimeout: 90 * time.Second}
@@ -100,6 +107,12 @@ func run() error {
 
 	end = begin("settle")
 	if err := settle(a, clients[0], time.Second, *settleLimit); err != nil {
+		return err
+	}
+	end()
+
+	end = begin("checkpoint")
+	if err := checkpoint(context.Background(), *database, *checkpointLimit); err != nil {
 		return err
 	}
 	end()
