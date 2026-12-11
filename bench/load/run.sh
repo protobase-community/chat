@@ -18,7 +18,8 @@ request_bytes=${LOAD_RELAY_REQUEST_BYTES:-65536}
 [ "${1:-}" = -- ] && shift
 
 export LOAD_RUN_DIR=${LOAD_RUN_DIR:-$here/runs/$(date -u +%Y%m%dT%H%M%SZ)}
-mkdir -p "$LOAD_RUN_DIR"
+mkdir -p "$LOAD_RUN_DIR/edge"
+chmod 0777 "$LOAD_RUN_DIR/edge"
 LOAD_RUN_DIR=$(cd "$LOAD_RUN_DIR" && pwd)
 # The Docker daemon the sampler asks, the one this shell uses. The tools write the run's folder as this user: under
 # rootless Docker, the containers' root is this user.
