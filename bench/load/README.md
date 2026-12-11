@@ -7,14 +7,14 @@ meanwhile.
 
 ```sh
 bench/load/protobase-local.sh ../protobase   # once, and after the Protobase checkout changes
-bench/load/changes-local.sh                  # once
+bench/load/changes-local.sh                  # once; or with a protobase-changes checkout, to build it
 bench/load/run.sh
 ```
 
 The app runs on a local build of Protobase: `protobase-local.sh` packs every package of a Protobase checkout into
 `bench/load/protobase/<commit>/` and points the app's dependencies at those tarballs, so a run measures a Protobase
 change before it is released. `changes-local.sh` fetches the protobase-changes release into `bench/load/changes/`
-with the GitHub CLI, as its repository is private. Neither folder is committed. After that, a run needs Docker with
+with the GitHub CLI, as its repository is private, or builds a checkout of it given as its argument. Neither folder is committed. After that, a run needs Docker with
 Compose and nothing else, so it runs the same on a laptop, a test server or a CI runner. Each run
 starts from an empty database and removes its containers and database at the end, passed or not.
 
@@ -47,8 +47,8 @@ client.
 ## Settings
 
 From the environment: `LOAD_MEMBERS` (10000), `LOAD_CHANNELS` (10 public channels), `LOAD_ACTIVE` (1000 clients),
-`LOAD_UNREAD` (`true`: every member's unread marks start unread, as in a busy workspace; `false`: they start read, so
-the first message in each channel marks every member unread) and `LOAD_RELAY_REQUEST_BYTES` (65536), the largest command the app may send the relay, which the platform sets by
+`LOAD_UNREAD` (each channel starts with one message; `true`: no member has read it, as in a busy workspace; `false`:
+every member read up to it, as right after everyone read everything) and `LOAD_RELAY_REQUEST_BYTES` (65536), the largest command the app may send the relay, which the platform sets by
 plan; 65536 is the starter plan's. Before the channels stopped noticing messages, the app sent the relay every member
 of the workspace with each message to a public channel, about 350 KB for 10,000 members, so under the starter plan's
 limit those messages reached nobody and runs used `4194304`. After `--`, the load generator's flags, for example:

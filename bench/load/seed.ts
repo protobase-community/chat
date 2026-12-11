@@ -52,12 +52,18 @@ await sql`
   insert into public.channels (organization_id, name, kind, author_id)
   select ${organization.id}, format('room-%s', n), 'public', ${owner!.id}
   from generate_series(2, ${channels}::int) n`
-// With LOAD_UNREAD true, every member's unread marks start unread, as in a busy workspace whose members have not read
-// its latest messages, so a message marks nothing unread that was read: the run measures each message's own cost. With
-// false they start read, as right after everyone read everything, so the first message in each channel marks every
-// member of the workspace unread.
-const [found] = await sql<{ marks: string | null }[]>`select to_regclass('public.unreads')::text as marks`
-if (found?.marks && startUnread) await sql`update public.unreads set unread = true`
+// Each channel starts with a message from the owner, its head. With LOAD_UNREAD true, no member has read it, as in a
+// busy workspace whose members have not read its latest messages; with false, every member read up to it, as right
+// after everyone read everything. A message writes its channel's head alike either way: unread is the head past what
+// a member read, so no member's row is written to mark it.
+await sql`
+  insert into public.messages (organization_id, channel_id, author_id, body, mentions)
+  select organization_id, id, ${owner!.id}, 'Welcome', '[]' from public.channels where organization_id = ${organization.id}`
+if (!startUnread) {
+  await sql`
+    update public.unreads u set last_read_id = h.last_message_id
+    from public.channel_heads h where h.channel_id = u.channel_id`
+}
 await sql.end()
 
 console.log(`seeded ${workspace.slug}: ${members} members, ${channels} public channels`)
