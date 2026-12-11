@@ -1,5 +1,5 @@
 // Command sampler records the server side of a load benchmark run until it is stopped: each container's CPU and
-// memory, and Postgres's statement statistics. See bench/load/README.md.
+// memory, and Postgres's statement statistics, the rows each table wrote and the WAL. See bench/load/README.md.
 package main
 
 import (
@@ -54,6 +54,8 @@ func run() error {
 	containers := open("containers.csv", "service", "sampled_at", "cpu_ns", "memory_bytes")
 	statements := open("statements.csv", "sampled_at", "query_id", "calls", "total_exec_ms", "rows", "blocks_hit", "blocks_read")
 	queries := open("queries.csv", "query_id", "query")
+	tables := open("tables.csv", "sampled_at", "table", "inserted", "updated", "hot_updated", "deleted")
+	wal := open("wal.csv", "sampled_at", "wal_records", "wal_bytes", "commits")
 
 	samples := make(chan containerSample, 64)
 	var following sync.WaitGroup
@@ -111,6 +113,15 @@ func run() error {
 				strconv.FormatFloat(s.totalExecMs, 'f', 3, 64), strconv.FormatInt(s.rows, 10),
 				strconv.FormatInt(s.blocksHit, 10), strconv.FormatInt(s.blocksRead, 10))
 		}
+		at, written, w, err := writes(ctx, conn)
+		if err != nil {
+			return err
+		}
+		for _, t := range written {
+			tables.write(micros(at), t.table, strconv.FormatInt(t.inserted, 10), strconv.FormatInt(t.updated, 10),
+				strconv.FormatInt(t.hotUpdated, 10), strconv.FormatInt(t.deleted, 10))
+		}
+		wal.write(micros(at), strconv.FormatInt(w.records, 10), strconv.FormatInt(w.bytes, 10), strconv.FormatInt(w.commits, 10))
 		return nil
 	}
 

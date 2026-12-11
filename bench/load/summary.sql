@@ -16,6 +16,8 @@ where received_at < (select ended_at from phases where phase = 'drain');
 create or replace table containers as select * from read_csv('containers.csv');
 create or replace table statements as select * from read_csv('statements.csv');
 create or replace table queries as select * from read_csv('queries.csv', types = {'query': 'varchar'});
+create or replace table tables as select * from read_csv('tables.csv', types = {'table': 'varchar'});
+create or replace table wal as select * from read_csv('wal.csv');
 create or replace table loadgen as select * from read_json('loadgen.json');
 
 create or replace macro phase_start(name) as (select started_at from phases where phase = name);
@@ -130,3 +132,17 @@ select s.calls, round(s.ms, 0) as total_ms, round(s.ms / s.calls, 2) as mean_ms,
   left(regexp_replace(q.query, '\s+', ' ', 'g'), 100) as query
 from spent s join queries q using (query_id)
 where s.calls > 0 order by s.ms desc limit 15;
+
+.print ''
+.print 'Postgres writes in the measured phase, from the snapshot before it to the one after: WAL, commits, and the rows each table wrote, writes by triggers included'
+create or replace macro first_sample() as (select max(sampled_at) from wal where sampled_at <= phase_start('measured'));
+create or replace macro last_sample() as (select min(sampled_at) from wal where sampled_at >= phase_end('measured'));
+select round((l.wal_bytes - f.wal_bytes) / 1048576.0, 1) as wal_mib, l.wal_records - f.wal_records as wal_records,
+  l.commits - f.commits as commits, round((l.sampled_at - f.sampled_at) / 1e6, 1) as seconds
+from wal f, wal l where f.sampled_at = first_sample() and l.sampled_at = last_sample();
+select l."table", l.inserted - f.inserted as inserted, l.updated - f.updated as updated,
+  l.hot_updated - f.hot_updated as hot_updated, l.deleted - f.deleted as deleted
+from tables l join tables f on f."table" = l."table" and f.sampled_at = first_sample()
+where l.sampled_at = last_sample()
+  and (l.inserted - f.inserted) + (l.updated - f.updated) + (l.deleted - f.deleted) > 0
+order by (l.inserted - f.inserted) + (l.updated - f.updated) + (l.deleted - f.deleted) desc;
