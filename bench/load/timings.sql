@@ -10,12 +10,21 @@ select (column0 * 1e6)::bigint as t_at, column1 as method, regexp_replace(column
 from read_csv('edge/requests.tsv', delim = '\t', header = false, columns = {
   'column0': 'double', 'column1': 'varchar', 'column2': 'varchar', 'column3': 'varchar', 'column4': 'double', 'column5': 'varchar'});
 
+-- A statement that starts on a new line in the log has its text on the next lines.
 create or replace table statement_times as
+with lines as (
+  select line, row_number() over () as n from (select unnest(string_split(content, chr(10))) as line from read_text('servers.log'))
+  where line like 'postgres-1%'
+), logged as (
+  select line, concat_ws(' ', lead(regexp_extract(line, 'Z (.*)$', 1), 1) over w, lead(regexp_extract(line, 'Z (.*)$', 1), 2) over w,
+    lead(regexp_extract(line, 'Z (.*)$', 1), 3) over w) as next
+  from lines window w as (order by n)
+)
 select epoch_us(strptime(regexp_extract(line, ' (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6})', 1), '%Y-%m-%dT%H:%M:%S.%f')) as t_at,
   regexp_extract(line, 'duration: ([0-9.]+) ms', 1)::double as ms,
-  left(regexp_replace(regexp_extract(line, 'duration: [0-9.]+ ms  (?:execute [^:]*|statement): (.*)$', 1), '\s+', ' ', 'g'), 90) as statement
-from (select unnest(string_split(content, chr(10))) as line from read_text('servers.log'))
-where line like 'postgres-1%duration:%' and (line like '%execute %' or line like '%statement: %');
+  left(regexp_replace(trim(coalesce(nullif(trim(regexp_extract(line, 'duration: [0-9.]+ ms  (?:execute [^:]*|statement): (.*)$', 1)), ''), next)), '\s+', ' ', 'g'), 90) as statement
+from logged
+where line like '%duration:%' and (line like '%execute %' or line like '%statement: %');
 
 create or replace macro phase_of(t) as (select any_value(phase) from phases where t >= started_at and t < ended_at);
 
