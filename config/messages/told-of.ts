@@ -12,3 +12,10 @@ export const toldOf = (message: { author_id: string; mentions: string[] }, conve
   const members = conversation.memberIds
   return [...new Set(people)].filter((id) => id !== message.author_id && (members == null || members.includes(id)))
 }
+
+/**
+ * Whether a new message may tell anyone, read from the message alone: a direct message, or one that mentions someone
+ * besides its author. A channel message that mentions nobody else tells nobody, so it gets no notification job.
+ */
+export const mayTellAnyone = (message: { author_id?: unknown; direct_message_id?: unknown; mentions?: unknown }) =>
+  message.direct_message_id != null || (Array.isArray(message.mentions) && message.mentions.some((id) => id !== message.author_id))

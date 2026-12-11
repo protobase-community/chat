@@ -47,7 +47,7 @@ const readersAmong = async (db: Db, organizationId: string, people: string[]) =>
  * shows its start.
  */
 export const notifyOfMessages = subscription('notifyOfMessages', {
-  events: ['messages.created'],
+  events: ['messages.notifying'],
   run: async ({ data }, { db }) => {
     const message = data.after!
     const conversation = await conversationOf(db, message)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toldOf, type Conversation } from './told-of'
+import { mayTellAnyone, toldOf, type Conversation } from './told-of'
 
 const general: Conversation = { kind: 'channel', id: 1, name: 'general', memberIds: null }
 const launch: Conversation = { kind: 'channel', id: 2, name: 'launch', memberIds: ['maya', 'sam'] }
@@ -21,5 +21,17 @@ describe('toldOf', () => {
 
   it('tells the other members of a direct message, each once, and nobody outside it', () => {
     expect(toldOf({ author_id: 'sam', mentions: ['lena', 'dan'] }, direct)).toEqual(['maya', 'lena'])
+  })
+})
+
+describe('mayTellAnyone', () => {
+  it('passes a direct message and a channel message that mentions someone else', () => {
+    expect(mayTellAnyone({ author_id: 'maya', direct_message_id: 3, mentions: [] })).toBe(true)
+    expect(mayTellAnyone({ author_id: 'maya', direct_message_id: null, mentions: ['maya', 'sam'] })).toBe(true)
+  })
+
+  it('leaves out a channel message that mentions nobody but its author', () => {
+    expect(mayTellAnyone({ author_id: 'maya', direct_message_id: null, mentions: [] })).toBe(false)
+    expect(mayTellAnyone({ author_id: 'maya', direct_message_id: null, mentions: ['maya'] })).toBe(false)
   })
 })
