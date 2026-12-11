@@ -23,6 +23,7 @@
     "test": "protobase types && vitest run",
     "test:unit": "protobase types && vitest run --project unit",
     "test:app": "protobase types && vitest run --project app",
+    "test:roundtrip": "protobase types && protobase run test/roundtrip/run.ts",
     "protobase": "protobase",
     "build": "protobase build",
     "serve": "protobase build && protobase serve dist",
