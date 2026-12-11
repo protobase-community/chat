@@ -6,10 +6,16 @@ messages. It measures how long each message takes from its post to every socket 
 meanwhile.
 
 ```sh
+bench/load/protobase-local.sh ../protobase   # once, and after the Protobase checkout changes
+bench/load/changes-local.sh                  # once
 bench/load/run.sh
 ```
 
-It needs Docker with Compose and nothing else, so it runs the same on a laptop, a test server or a CI runner. Each run
+The app runs on a local build of Protobase: `protobase-local.sh` packs every package of a Protobase checkout into
+`bench/load/protobase/<commit>/` and points the app's dependencies at those tarballs, so a run measures a Protobase
+change before it is released. `changes-local.sh` fetches the protobase-changes release into `bench/load/changes/`
+with the GitHub CLI, as its repository is private. Neither folder is committed. After that, a run needs Docker with
+Compose and nothing else, so it runs the same on a laptop, a test server or a CI runner. Each run
 starts from an empty database and removes its containers and database at the end, passed or not.
 
 ## What runs
@@ -20,6 +26,10 @@ starts from an empty database and removes its containers and database at the end
 - `app`: the app built with `protobase build` and served with `protobase serve dist` on Bun (`app.Dockerfile`).
 - `edge`: nginx in front of the app, as the platform's edge, passing the relay's socket routes to the relay.
 - `relay`: the realtime relay's release Protobase Cloud runs.
+- `changes`: protobase-changes, following Postgres's logical replication through a slot and a publication of every
+  table, generated columns included. It matches each change with the live queries the relay registers and sends the
+  relay what each may see. `changes.json` is its config; the run's `changes/` folder holds the live token key, derived
+  from the app's ticket key (`live-key.ts`), and the key the relay's connection carries.
 - `loadgen` (`cmd/loadgen`, Go): the simulated clients. Each signs in with its password from an address of its own,
   as people on their own networks do, so the sign-in's limit per client applies to each apart. The clients open two
   direct messages each with the clients after them, take a ticket and connect. They wait for the app to settle,
@@ -57,6 +67,7 @@ LOAD_ACTIVE=2000 bench/load/run.sh -- -interval 30s -measure 2m
 | `-setup-concurrency` | `8` | clients signing in or connecting at once; more runs the app out of database connections |
 | `-settle-limit` | `10m` | how long the app may take to settle before the run fails |
 | `-seed` | `1` | the seed of the random sends, so two runs send alike |
+| `-live` | off | each client opens one of its public channels, spread alike over them, and follows it and its unread marks over live queries, as the chat's pages do |
 
 ## What it writes
 
@@ -66,11 +77,13 @@ microseconds since the Unix epoch:
 | File | One row per |
 | --- | --- |
 | `sends.csv` | message sent: its client, channel, when it was posted and answered, and any error |
-| `deliveries.csv` | create notice of a message that reached a client's socket, and when |
+| `deliveries.csv` | message that reached a client's socket, when, and `via`: its create notice on a channel (`notice`), its row on the live query of the conversation the client has open (`live`), or the change of the client's unread mark it made (`unread`) |
+| `opens.csv`, `topic_ends.csv` | with `-live`: client, with the conversation it has open; end of a live topic, with the relay's reason |
 | `clients.csv`, `memberships.csv` | client, with when it signed in, connected and any close; channel it joined |
 | `phases.csv` | phase: sign-in, direct messages, connect, settle, warm-up, measured, drain |
 | `containers.csv` | container sample: cumulative CPU nanoseconds and memory |
 | `statements.csv`, `queries.csv` | statement in each `pg_stat_statements` snapshot; its text |
+| `tables.csv`, `wal.csv` | table in each snapshot, with the rows it inserted, updated and deleted, triggers' included; the WAL written and the commits |
 | `loadgen.json` | the load generator's settings and its own CPU time and peak memory |
 
 `summary.sql` loads them into `run.duckdb` and writes `summary.txt`: deliveries made and missing, the latency to the
