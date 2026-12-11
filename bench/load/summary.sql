@@ -2,7 +2,8 @@
 -- in the records are microseconds since the Unix epoch; latencies here are milliseconds. A message counts as
 -- measured when it was sent in the measured phase, and a delivery is a client's socket hearing of it, by `via`: its
 -- create notice on a channel (`notice`), its row on the live query of the conversation the client has open (`live`),
--- or the change of the client's unread mark it made (`unread`).
+-- its channel's head on the sidebar's query of the channels' heads (`heads`), which hears at most once a second and so
+-- names only the newest message of each push, or the change of the client's unread mark it made (`unread`).
 -- Open run.duckdb with `duckdb` for questions these tables do not answer.
 
 create or replace table phases as select * from read_csv('phases.csv');
@@ -82,6 +83,24 @@ select split_part(channel, '/', 1) as kind, count(*) as posts,
   round(max((answered_at - started_at) / 1000.0), 1) as max
 from sends where error is null and started_at >= phase_start('measured') and started_at < phase_end('measured')
 group by all order by all;
+
+.print ''
+.print 'Sidebar heads: the pushes in the measured phase, and how soon each measured channel message reached each sidebar that follows the heads, by the first push naming it or a later message of its channel'
+select count(*) as pushes, round(count(*) / ((phase_end('measured') - phase_start('measured')) / 1e6), 1) as pushes_a_second,
+  count(distinct client) as clients
+from deliveries where via = 'heads' and received_at >= phase_start('measured') and received_at < phase_end('measured');
+create or replace temp table head_pushes as
+select d.client as receiver, s.channel, d.message_id, d.received_at
+from deliveries d join sends s using (message_id) where d.via = 'heads';
+create or replace temp table head_reach as
+select m.message_id, f.receiver, (h.received_at - m.started_at) / 1000.0 as ms
+from sends m
+join (select distinct receiver from head_pushes) f on true
+asof left join head_pushes h on h.receiver = f.receiver and h.channel = m.channel and h.message_id >= m.message_id
+where m.error is null and m.channel like 'channels/%' and m.started_at >= phase_start('measured') and m.started_at < phase_end('measured');
+select count(*) as expected, count(ms) as reached, round(quantile_cont(ms, 0.5), 1) as p50, round(quantile_cont(ms, 0.9), 1) as p90,
+  round(quantile_cont(ms, 0.99), 1) as p99, round(max(ms), 1) as max
+from head_reach;
 
 .print ''
 .print 'Over time, by 5 seconds sent, from the start of the warm-up: does the latency hold as the rate climbs?'

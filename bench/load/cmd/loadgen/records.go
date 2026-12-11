@@ -3,9 +3,11 @@ package main
 import (
 	"encoding/csv"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"syscall"
 )
@@ -83,6 +85,18 @@ func writeRecords(dir string, clients []*client, sends []send, phases []phase) e
 			for _, c := range clients {
 				for _, e := range c.topicEnds {
 					write(strconv.Itoa(c.number), e.topic, e.event, e.reason, number(e.at))
+				}
+			}
+		}},
+		{"live_tokens.csv", []string{"client", "topic", "token"}, func(write func(...string)) {
+			// The first client's, with its survey, and the last one's, hidden with -hidden: every client reads the same
+			// queries, of their own.
+			for _, c := range clients {
+				if c.number != 1 && c.number != len(clients) {
+					continue
+				}
+				for _, topic := range slices.Sorted(maps.Keys(c.tokens)) {
+					write(strconv.Itoa(c.number), topic, c.tokens[topic])
 				}
 			}
 		}},

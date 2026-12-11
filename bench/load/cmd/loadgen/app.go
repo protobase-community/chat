@@ -154,10 +154,10 @@ func (a app) ticket(p person) (ticket, error) {
 	return t, json.Unmarshal(answer, &t)
 }
 
-// liveToken reads `path` as a page does with `Prefer: live` and answers the live token of the read.
-func (a app) liveToken(p person, path string) (string, error) {
+// liveToken reads `path` as a page does with `Prefer: <prefer>`, such as `live`, and answers the live token of the read.
+func (a app) liveToken(p person, path, prefer string) (string, error) {
 	headers := p.headers.Clone()
-	headers.Set("Prefer", "live")
+	headers.Set("Prefer", prefer)
 	response, _, err := a.call("GET", path, headers, nil, 200)
 	if err != nil {
 		return "", err

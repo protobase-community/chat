@@ -23,7 +23,10 @@ type client struct {
 	// The channels its ticket listed, `<resource>/<key>`, each of which its socket joined.
 	channels []string
 	// With -live, the conversation it has open, one of its public channels, which it follows over a live query.
-	open      string
+	open string
+	// With -live, the live token of each query it follows, by topic, which the run keeps to show what its subscriptions
+	// were keyed on.
+	tokens    map[string]string
 	connected int64
 	socket    *socket
 	// Appended to by the socket's reader.

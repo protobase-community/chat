@@ -6,6 +6,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"net/http"
 	"os"
@@ -33,7 +34,8 @@ func run() error {
 	drain := flag.Duration("drain", 10*time.Second, "how long the clients keep listening after the last send")
 	settleLimit := flag.Duration("settle-limit", 10*time.Minute, "how long the app may take to catch up with the setup before the run fails")
 	seed := flag.Uint64("seed", 1, "the seed of the random sends, so two runs send alike")
-	live := flag.Bool("live", false, "each client follows one public channel it has open and its unread marks over live queries, as the chat's pages do once the channels notice no messages")
+	live := flag.Bool("live", false, "each client follows one public channel it has open, the channels' heads and its unread marks over live queries, as the chat's pages do once the channels notice no messages")
+	hidden := flag.Float64("hidden", 0, "with -live, the share of clients whose tab is hidden, the last ones: they follow only their unread marks")
 	flag.Parse()
 	if *password == "" {
 		return fmt.Errorf("no password: set -password or LOAD_PASSWORD")
@@ -41,13 +43,16 @@ func run() error {
 	if *active < 1 {
 		return fmt.Errorf("-active must be 1 or more, not %d", *active)
 	}
+	if *hidden < 0 || *hidden > 1 {
+		return fmt.Errorf("-hidden must be from 0 to 1, not %g", *hidden)
+	}
 	if *interval <= 0 {
 		return fmt.Errorf("-interval must be above 0, not %s", interval)
 	}
 	settings := map[string]any{
 		"app": *appURL, "active": *active, "interval": interval.String(), "direct_share": *directShare,
 		"direct_partners": *partners, "setup_concurrency": *concurrency, "warmup": warmup.String(),
-		"measure": measure.String(), "drain": drain.String(), "settle_limit": settleLimit.String(), "seed": *seed, "live": *live,
+		"measure": measure.String(), "drain": drain.String(), "settle_limit": settleLimit.String(), "seed": *seed, "live": *live, "hidden": *hidden,
 	}
 
 	transport := &http.Transport{MaxIdleConns: 2 * *active, MaxIdleConnsPerHost: 2 * *active, IdleConnTimeout: 90 * time.Second}
@@ -101,8 +106,12 @@ func run() error {
 
 	if *live {
 		end = begin("live queries")
+		visible := len(clients) - int(math.Round(*hidden*float64(len(clients))))
 		err := each(len(clients), *concurrency, func(i int) error {
 			c := clients[i]
+			if i >= visible {
+				return c.followLive(a)
+			}
 			public := c.places("channels")
 			if len(public) == 0 {
 				return fmt.Errorf("client %d is in no public channel to open", c.number)
@@ -112,6 +121,9 @@ func run() error {
 			return c.followLive(a)
 		})
 		if err != nil {
+			return err
+		}
+		if err := clients[0].survey(a); err != nil {
 			return err
 		}
 		end()
