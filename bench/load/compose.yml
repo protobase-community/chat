@@ -30,7 +30,20 @@ x-tools: &tools
 services:
   postgres:
     image: postgres:18
-    command: [postgres, -c, shared_preload_libraries=pg_stat_statements, -c, max_connections=300]
+    # I/O and WAL timings in pg_stat_io, and every autovacuum of a second or more in the log, for the sampler and
+    # servers.log.
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - max_connections=300
+      - -c
+      - track_io_timing=on
+      - -c
+      - track_wal_io_timing=on
+      - -c
+      - log_autovacuum_min_duration=1s
     environment:
       POSTGRES_USER: protobase
       POSTGRES_PASSWORD: protobase
@@ -102,6 +115,7 @@ services:
     entrypoint: [loadgen, -out, /records]
     environment:
       LOAD_PASSWORD: ${LOAD_PASSWORD:?}
+      DATABASE_URL: postgres://protobase:protobase@postgres:5432/chat
 
   summary:
     <<: *tools

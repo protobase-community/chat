@@ -16,7 +16,8 @@ starts from an empty database and removes its containers and database at the end
 
 `compose.yml`, as Protobase Cloud runs an app, each part in its own container so their CPU and memory count apart:
 
-- `postgres`: Postgres 18, with `pg_stat_statements`.
+- `postgres`: Postgres 18, with `pg_stat_statements`, I/O and WAL timings in `pg_stat_io`, and every autovacuum of a
+  second or more logged.
 - `app`: the app built with `protobase build` and served with `protobase serve dist` on Bun (`app.Dockerfile`).
 - `edge`: nginx in front of the app, as the platform's edge, passing the relay's socket routes to the relay.
 - `relay`: the realtime relay's release Protobase Cloud runs.
@@ -24,11 +25,13 @@ starts from an empty database and removes its containers and database at the end
   as people on their own networks do, so the sign-in's limit per client applies to each apart. The clients open two
   direct messages each with the clients after them, take a ticket and connect. They wait for the app to settle,
   until a probe message reaches its socket within a second, since setting up leaves the app much to tell the relay,
-  such as the members of every public channel. Then they send: at random moments,
+  such as the members of every public channel. Then the load generator checkpoints Postgres, so its next timed
+  checkpoint, 5 minutes on, falls after the run however long setting up took, and the clients send: at random moments,
   each message from a client picked at random, half to one of its direct messages and half to a public channel, at a
   rate that climbs over the warm-up and holds while measured.
-- `sampler` (`cmd/sampler`, Go): every container's CPU and memory about once a second, from Docker, and
-  `pg_stat_statements` every 5 seconds.
+- `sampler` (`cmd/sampler`, Go): every container's CPU and memory about once a second, from Docker,
+  `pg_stat_statements` and the WAL every 5 seconds, what Postgres's processes wait on every 200 ms, and how long a
+  fresh connection takes every second.
 
 `seed.ts` makes the workspace: an owner, the members, `member-1@load.test` onwards, and the public channels, #general
 and `room-2` onwards. Every public channel reaches the whole workspace, so a message there goes to every connected
@@ -56,6 +59,7 @@ LOAD_ACTIVE=2000 bench/load/run.sh -- -interval 30s -measure 2m
 | `-direct-partners` | `2` | the direct messages each client opens |
 | `-setup-concurrency` | `8` | clients signing in or connecting at once; more runs the app out of database connections |
 | `-settle-limit` | `10m` | how long the app may take to settle before the run fails |
+| `-checkpoint-limit` | `5m` | how long the checkpoint before the first send may take before the run fails |
 | `-seed` | `1` | the seed of the random sends, so two runs send alike |
 
 ## What it writes
@@ -68,15 +72,19 @@ microseconds since the Unix epoch:
 | `sends.csv` | message sent: its client, channel, when it was posted and answered, and any error |
 | `deliveries.csv` | create notice of a message that reached a client's socket, and when |
 | `clients.csv`, `memberships.csv` | client, with when it signed in, connected and any close; channel it joined |
-| `phases.csv` | phase: sign-in, direct messages, connect, settle, warm-up, measured, drain |
+| `phases.csv` | phase: sign-in, direct messages, connect, settle, checkpoint, warm-up, measured, drain |
 | `containers.csv` | container sample: cumulative CPU nanoseconds and memory |
 | `statements.csv`, `queries.csv` | statement in each `pg_stat_statements` snapshot; its text |
+| `wal.csv` | WAL snapshot: cumulative records, full-page images, bytes, times the buffers were full, writes and fsyncs with their ms |
+| `waits.csv` | state and wait event of each kind of Postgres process in a 200 ms sample, with how many were in it |
+| `connects.csv` | fresh connection the sampler made: when, how many ms it took, and any error |
 | `loadgen.json` | the load generator's settings and its own CPU time and peak memory |
 
 `summary.sql` loads them into `run.duckdb` and writes `summary.txt`: deliveries made and missing, the latency to the
 other members and back to the sender, the post's own time, the latency by 5 seconds as the rate climbs, the spread of
 each client's latency and the slowest clients, the sockets that closed, each container's CPU and memory by phase, the
-load generator's own use, and the statements Postgres spent the most time on. For other questions, open the run's
+load generator's own use, the statements Postgres spent the most time on, its WAL by phase, how long fresh
+connections took by phase, and what the busy connections waited on while measured. For other questions, open the run's
 database:
 
 ```sh
