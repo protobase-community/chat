@@ -1,0 +1,16 @@
+{
+  "listen": ":4100",
+  "apps": [
+    {
+      "name": "chat",
+      "database_url": "postgres://protobase:protobase@postgres:5432/chat",
+      "slot": "protobase_changes",
+      "publication": "protobase_changes",
+      "tail_transactions": 10000,
+      "issuer": "chat",
+      "key_files": ["/etc/protobase-changes/keys/live.key"],
+      "relay_key_files": ["/etc/protobase-changes/keys/relay.key"],
+      "store": { "kind": "postgres", "url": "postgres://protobase:protobase@postgres:5432/chat" }
+    }
+  ]
+}

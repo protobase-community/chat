@@ -63,6 +63,8 @@ type socket struct {
 	// The joins sent, by ref, until the relay answers each.
 	joins map[string]chan error
 	done  chan struct{}
+	// Told of each end of a live topic: its close, with the relay's reason, or its error.
+	ended func(topic, event, reason string, at time.Time)
 }
 
 // socketAddress is the ticket's socket in the Phoenix V2 shape, on the app's address when the ticket names a path.
@@ -82,9 +84,9 @@ func socketAddress(app string, t ticket) (string, error) {
 }
 
 // openSocket connects with the ticket, from `address` as the client's sign-in did, and joins every channel it lists
-// and the relay's topic. Each create notice of a
-// message is told to `heard` with the moment it arrived, and the socket's end to `closed`.
-func openSocket(app string, t ticket, address string, heard func(key string, at time.Time), closed func(error)) (*socket, error) {
+// and the relay's topic. Each create notice of a message, and each message a live topic tells of, is told to `heard`
+// with the moment it arrived and how it came, and the socket's end to `closed`.
+func openSocket(app string, t ticket, address string, heard func(id int64, at time.Time, via string), closed func(error)) (*socket, error) {
 	socketURL, err := socketAddress(app, t)
 	if err != nil {
 		return nil, err
@@ -94,7 +96,7 @@ func openSocket(app string, t ticket, address string, heard func(key string, at 
 	if err != nil {
 		return nil, err
 	}
-	s := &socket{conn: conn, joins: map[string]chan error{}, done: make(chan struct{})}
+	s := &socket{conn: conn, joins: map[string]chan error{}, done: make(chan struct{}), ended: func(string, string, string, time.Time) {}}
 	go s.read(heard, closed)
 	go s.beat()
 	for _, topic := range append([]string{"relay"}, t.Channels...) {
@@ -121,8 +123,13 @@ func (s *socket) send(topic, event string, payload any, answer chan error) error
 }
 
 func (s *socket) join(topic string) error {
+	return s.joinWith(topic, map[string]any{})
+}
+
+// joinWith joins `topic` with `payload`, such as a live topic with its token, and answers the relay's reply.
+func (s *socket) joinWith(topic string, payload map[string]any) error {
 	answer := make(chan error, 1)
-	if err := s.send(topic, "phx_join", map[string]any{}, answer); err != nil {
+	if err := s.send(topic, "phx_join", payload, answer); err != nil {
 		return err
 	}
 	select {
@@ -135,7 +142,7 @@ func (s *socket) join(topic string) error {
 	}
 }
 
-func (s *socket) read(heard func(key string, at time.Time), closed func(error)) {
+func (s *socket) read(heard func(id int64, at time.Time, via string), closed func(error)) {
 	defer close(s.done)
 	for {
 		_, data, err := s.conn.ReadMessage()
@@ -149,17 +156,35 @@ func (s *socket) read(heard func(key string, at time.Time), closed func(error)) 
 			closed(fmt.Errorf("a frame that is no Phoenix V2 array: %w", err))
 			return
 		}
-		switch f.event {
-		case "change":
+		switch {
+		case f.event == "change" && strings.HasPrefix(f.topic, "live:"):
+			ids, via, err := liveArrivals(f.topic, f.payload)
+			if err != nil {
+				closed(fmt.Errorf("a live change frame without an entry: %w", err))
+				return
+			}
+			for _, id := range ids {
+				heard(id, at, via)
+			}
+		case f.event == "change":
 			var n notice
 			if err := json.Unmarshal(f.payload, &n); err != nil {
 				closed(fmt.Errorf("a change frame without a notice: %w", err))
 				return
 			}
-			if n.Resource == "messages" && n.Kind == "create" {
-				heard(n.Key, at)
+			if id, err := strconv.ParseInt(n.Key, 10, 64); err == nil && n.Resource == "messages" && n.Kind == "create" {
+				heard(id, at, viaNotice)
 			}
-		case "phx_reply":
+		case (f.event == "phx_close" || f.event == "phx_error") && strings.HasPrefix(f.topic, "live:"):
+			var reason struct {
+				Reason string `json:"reason"`
+			}
+			_ = json.Unmarshal(f.payload, &reason)
+			s.writing.Lock()
+			ended := s.ended
+			s.writing.Unlock()
+			ended(f.topic, f.event, reason.Reason, at)
+		case f.event == "phx_reply":
 			s.answer(f)
 		}
 	}

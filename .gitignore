@@ -5,3 +5,4 @@ dist
 /data/
 bench/load/runs/
 bench/load/protobase/
+bench/load/changes/

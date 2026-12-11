@@ -11,7 +11,7 @@ import (
 )
 
 // The run's raw data, as CSV files in the output folder, times in microseconds since the Unix epoch: every message
-// sent, every create notice each client heard, each client's channels, and the phases. bench/load/summary.sql reads
+// sent, every message each client heard of and how, each client's channels and open conversation, and the phases. bench/load/summary.sql reads
 // them.
 
 type phase struct {
@@ -72,10 +72,24 @@ func writeRecords(dir string, clients []*client, sends []send, phases []phase) e
 				write(number(s.messageID), strconv.Itoa(s.client), s.channel, number(s.startedAt), number(s.answeredAt), s.err)
 			}
 		}},
-		{"deliveries.csv", []string{"client", "message_id", "received_at"}, func(write func(...string)) {
+		{"deliveries.csv", []string{"client", "message_id", "received_at", "via"}, func(write func(...string)) {
 			for _, c := range clients {
 				for _, a := range c.arrivals {
-					write(strconv.Itoa(c.number), number(a.messageID), number(a.receivedAt))
+					write(strconv.Itoa(c.number), number(a.messageID), number(a.receivedAt), a.via)
+				}
+			}
+		}},
+		{"topic_ends.csv", []string{"client", "topic", "event", "reason", "at"}, func(write func(...string)) {
+			for _, c := range clients {
+				for _, e := range c.topicEnds {
+					write(strconv.Itoa(c.number), e.topic, e.event, e.reason, number(e.at))
+				}
+			}
+		}},
+		{"opens.csv", []string{"client", "channel"}, func(write func(...string)) {
+			for _, c := range clients {
+				if c.open != "" {
+					write(strconv.Itoa(c.number), c.open)
 				}
 			}
 		}},

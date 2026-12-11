@@ -1,17 +1,20 @@
 -- A load benchmark run's records, loaded into run.duckdb in the run's folder, and the tables summary.txt holds. Times
 -- in the records are microseconds since the Unix epoch; latencies here are milliseconds. A message counts as
--- measured when it was sent in the measured phase, and a delivery is its create notice reaching a client's socket.
+-- measured when it was sent in the measured phase, and a delivery is a client's socket hearing of it, by `via`: its
+-- create notice on a channel (`notice`), its row on the live query of the conversation the client has open (`live`),
+-- or the change of the client's unread mark it made (`unread`).
 -- Open run.duckdb with `duckdb` for questions these tables do not answer.
 
 create or replace table phases as select * from read_csv('phases.csv');
 create or replace table clients as select * from read_csv('clients.csv', types = {'closed_by': 'varchar'});
 create or replace table memberships as select * from read_csv('memberships.csv');
+create or replace table opens as select * from read_csv('opens.csv', types = {'client': 'integer', 'channel': 'varchar'});
 create or replace table sends as select * from read_csv('sends.csv', types = {
   'message_id': 'bigint', 'client': 'integer', 'channel': 'varchar', 'started_at': 'bigint', 'answered_at': 'bigint',
   'error': 'varchar'});
 -- Only what reached a socket by the end of the drain counts, whichever order the sockets closed in after it.
 create or replace table deliveries as
-select * from read_csv('deliveries.csv', types = {'client': 'integer', 'message_id': 'bigint', 'received_at': 'bigint'})
+select * from read_csv('deliveries.csv', types = {'client': 'integer', 'message_id': 'bigint', 'received_at': 'bigint', 'via': 'varchar'})
 where received_at < (select ended_at from phases where phase = 'drain');
 create or replace table containers as select * from read_csv('containers.csv');
 create or replace table statements as select * from read_csv('statements.csv');
@@ -25,19 +28,28 @@ create or replace macro phase_end(name) as (select ended_at from phases where ph
 
 -- Every delivery of a message sent without error, with its sender and kind.
 create or replace view latencies as
-select d.client as receiver, s.client as sender, s.message_id, s.channel, split_part(s.channel, '/', 1) as kind,
+select d.client as receiver, s.client as sender, s.message_id, s.channel, split_part(s.channel, '/', 1) as kind, d.via,
   s.started_at, d.received_at, (d.received_at - s.started_at) / 1000.0 as ms,
   s.started_at >= phase_start('measured') and s.started_at < phase_end('measured') as measured
 from deliveries d join sends s using (message_id)
 where s.error is null;
 
--- Every delivery a measured message should have made, one to each client whose socket joined its channel, and
--- whether it did.
+-- Every delivery a measured message should have made, and whether it did: with clients that keep conversations open
+-- (opens), its row to each client with its conversation open, and the change of the unread mark of each other member of
+-- a direct message, which every message there counts as a mention; otherwise its notice to each client whose socket
+-- joined its channel. A message to a channel marks unread only the marks that were read, so it expects none of those.
+create or replace view audience as
+select channel, client as receiver, 'notice' as via from memberships where not exists (select 1 from opens)
+union all
+select channel, client, 'live' from opens
+union all
+select channel, client, 'unread' from memberships where channel like 'direct_messages/%' and exists (select 1 from opens);
 create or replace view expected as
-select s.message_id, s.channel, split_part(s.channel, '/', 1) as kind, m.client as receiver,
-  exists (select 1 from deliveries d where d.message_id = s.message_id and d.client = m.client) as delivered
-from sends s join memberships m using (channel)
-where s.error is null and s.started_at >= phase_start('measured') and s.started_at < phase_end('measured');
+select s.message_id, s.channel, split_part(s.channel, '/', 1) as kind, a.receiver, a.via,
+  exists (select 1 from deliveries d where d.message_id = s.message_id and d.client = a.receiver and d.via = a.via) as delivered
+from sends s join audience a using (channel)
+where s.error is null and s.started_at >= phase_start('measured') and s.started_at < phase_end('measured')
+  and not (a.via = 'unread' and a.receiver = s.client);
 
 .mode box
 .print 'Phases'
@@ -45,15 +57,18 @@ select phase, round((ended_at - started_at) / 1e6, 1) as seconds from phases ord
 
 .print ''
 .print 'Measured messages: sent, failed, and deliveries made of those expected'
-select kind, count(distinct message_id) as messages, sum(delivered::int) as deliveries, count(*) as expected,
+select kind, via, count(distinct message_id) as messages, sum(delivered::int) as deliveries, count(*) as expected,
   count(*) - sum(delivered::int) as missing_after_drain
-from expected group by kind order by kind;
+from expected group by kind, via order by kind, via;
+.print 'Every delivery made of the measured messages, expected or not, such as the unread marks a message to a channel turned'
+select kind, via, count(*) as deliveries, count(distinct receiver) as clients
+from latencies where measured group by kind, via order by kind, via;
 select count(*) as failed_sends, any_value(error) as an_error
 from sends where error is not null and started_at >= phase_start('measured') and started_at < phase_end('measured');
 
 .print ''
 .print 'Measured latency, from the post to the socket, in ms: to the other members, and back to the sender'
-select kind, receiver = sender as to_sender, count(*) as deliveries,
+select kind, via, receiver = sender as to_sender, count(*) as deliveries,
   round(quantile_cont(ms, 0.5), 1) as p50, round(quantile_cont(ms, 0.9), 1) as p90,
   round(quantile_cont(ms, 0.99), 1) as p99, round(max(ms), 1) as max
 from latencies where measured group by all order by all;

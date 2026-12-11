@@ -33,6 +33,7 @@ func run() error {
 	drain := flag.Duration("drain", 10*time.Second, "how long the clients keep listening after the last send")
 	settleLimit := flag.Duration("settle-limit", 10*time.Minute, "how long the app may take to catch up with the setup before the run fails")
 	seed := flag.Uint64("seed", 1, "the seed of the random sends, so two runs send alike")
+	live := flag.Bool("live", false, "each client follows one public channel it has open and its unread marks over live queries, as the chat's pages do once the channels notice no messages")
 	flag.Parse()
 	if *password == "" {
 		return fmt.Errorf("no password: set -password or LOAD_PASSWORD")
@@ -46,7 +47,7 @@ func run() error {
 	settings := map[string]any{
 		"app": *appURL, "active": *active, "interval": interval.String(), "direct_share": *directShare,
 		"direct_partners": *partners, "setup_concurrency": *concurrency, "warmup": warmup.String(),
-		"measure": measure.String(), "drain": drain.String(), "settle_limit": settleLimit.String(), "seed": *seed,
+		"measure": measure.String(), "drain": drain.String(), "settle_limit": settleLimit.String(), "seed": *seed, "live": *live,
 	}
 
 	transport := &http.Transport{MaxIdleConns: 2 * *active, MaxIdleConnsPerHost: 2 * *active, IdleConnTimeout: 90 * time.Second}
@@ -97,6 +98,24 @@ func run() error {
 		return err
 	}
 	end()
+
+	if *live {
+		end = begin("live queries")
+		err := each(len(clients), *concurrency, func(i int) error {
+			c := clients[i]
+			public := c.places("channels")
+			if len(public) == 0 {
+				return fmt.Errorf("client %d is in no public channel to open", c.number)
+			}
+			// Spread over the public channels alike: each has about the same share of the clients open.
+			c.open = public[c.number%len(public)]
+			return c.followLive(a)
+		})
+		if err != nil {
+			return err
+		}
+		end()
+	}
 
 	end = begin("settle")
 	if err := settle(a, clients[0], time.Second, *settleLimit); err != nil {

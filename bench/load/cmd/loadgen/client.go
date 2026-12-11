@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"strconv"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +13,7 @@ import (
 type arrival struct {
 	messageID  int64
 	receivedAt int64
+	via        string
 }
 
 type client struct {
@@ -20,7 +21,9 @@ type client struct {
 	person   person
 	signedIn int64
 	// The channels its ticket listed, `<resource>/<key>`, each of which its socket joined.
-	channels  []string
+	channels []string
+	// With -live, the conversation it has open, one of its public channels, which it follows over a live query.
+	open      string
 	connected int64
 	socket    *socket
 	// Appended to by the socket's reader.
@@ -30,6 +33,20 @@ type client struct {
 	ending   sync.Mutex
 	closedAt int64
 	closedBy string
+	// The ends of its live topics, in the order they came.
+	topicEnds []topicEnd
+}
+
+type topicEnd struct {
+	topic, event, reason string
+	at                   int64
+}
+
+func (c *client) topicEnded(topic, event, reason string, at time.Time) {
+	c.ending.Lock()
+	c.topicEnds = append(c.topicEnds, topicEnd{topic, event, reason, at.UnixMicro()})
+	c.ending.Unlock()
+	fmt.Fprintf(os.Stderr, "%s: client %d: %s %s %s\n", at.Format(time.TimeOnly), c.number, topic, event, reason)
 }
 
 func memberEmail(number int) string {
@@ -58,13 +75,9 @@ func (c *client) connect(a app) error {
 	return nil
 }
 
-func (c *client) heard(key string, at time.Time) {
-	id, err := strconv.ParseInt(key, 10, 64)
-	if err != nil {
-		return
-	}
+func (c *client) heard(id int64, at time.Time, via string) {
 	c.hearing.Lock()
-	c.arrivals = append(c.arrivals, arrival{messageID: id, receivedAt: at.UnixMicro()})
+	c.arrivals = append(c.arrivals, arrival{messageID: id, receivedAt: at.UnixMicro(), via: via})
 	c.hearing.Unlock()
 }
 

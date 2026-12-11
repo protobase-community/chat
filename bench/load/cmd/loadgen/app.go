@@ -154,6 +154,21 @@ func (a app) ticket(p person) (ticket, error) {
 	return t, json.Unmarshal(answer, &t)
 }
 
+// liveToken reads `path` as a page does with `Prefer: live` and answers the live token of the read.
+func (a app) liveToken(p person, path string) (string, error) {
+	headers := p.headers.Clone()
+	headers.Set("Prefer", "live")
+	response, _, err := a.call("GET", path, headers, nil, 200)
+	if err != nil {
+		return "", err
+	}
+	token := response.Header.Get("Protobase-Live")
+	if token == "" {
+		return "", fmt.Errorf("GET %s gave no live token", path)
+	}
+	return token, nil
+}
+
 // post sends a message to a channel or a direct message, `place` naming which, and answers its id.
 func (a app) post(p person, place map[string]any, body string) (int64, error) {
 	message := map[string]any{"body": body, "mentions": []string{}}

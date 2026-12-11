@@ -36,7 +36,7 @@ export LOAD_PASSWORD=$(head -c 18 /dev/urandom | base64 | tr '+/' '-_')
 compose() { docker compose -f "$here/compose.yml" --profile tools "$@"; }
 # The servers' logs stay with the records, whether the run passed or not.
 finish() {
-  compose logs --no-color --timestamps postgres app edge relay sampler > "$LOAD_RUN_DIR/servers.log" 2>&1 || true
+  compose logs --no-color --timestamps postgres app edge relay changes sampler > "$LOAD_RUN_DIR/servers.log" 2>&1 || true
   compose down --volumes --remove-orphans
 }
 trap finish EXIT
@@ -54,10 +54,22 @@ compose build
 compose up --detach --wait postgres
 compose exec -T postgres psql -q -U protobase -d chat -c 'create extension pg_stat_statements'
 compose run --rm -T app bun run db:migrate
+# The framework's own steps the snapshot records, such as the change capture's triggers, which `db:migrate` leaves out.
+compose run --rm -T app bun run protobase migrate
+# The changes service's keys: the live token key the app's ticket key gives, and the key the relay's connection to it
+# carries. Then its publication of every table, and its own schema.
+mkdir -p "$LOAD_RUN_DIR/changes"
+compose run --rm -T app bun bench/load/live-key.ts > "$LOAD_RUN_DIR/changes/live.key"
+head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > "$LOAD_RUN_DIR/changes/relay.key"
+chmod 0644 "$LOAD_RUN_DIR/changes/live.key" "$LOAD_RUN_DIR/changes/relay.key"
+# Its generated columns too: a live table logs its old rows whole, and Postgres refuses to write a table whose
+# replica identity holds a generated column the publication leaves out, such as direct_messages.member_key.
+compose exec -T postgres psql -q -U protobase -d chat -c 'create publication protobase_changes for all tables with (publish_generated_columns = stored)'
+compose run --rm -T changes --config /etc/protobase-changes/changes.json --migrate
 compose run --rm -T -e LOAD_MEMBERS="$members" -e LOAD_CHANNELS="$channels" -e LOAD_PASSWORD app \
   bun run protobase run bench/load/seed.ts
 compose run --rm -T -e LOAD_RELAY_REQUEST_BYTES="$request_bytes" app bun bench/load/relay-apps.ts > "$LOAD_RUN_DIR/relay-apps.json"
-compose up --detach --wait app edge relay
+compose up --detach --wait changes app edge relay
 
 compose up --detach sampler
 compose run --rm -T loadgen -active "$active" "$@"
