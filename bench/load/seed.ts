@@ -48,8 +48,8 @@ await sql`
 // Every member's unread marks start unread, as in a busy workspace whose members have not read its latest messages, so a
 // message marks nothing unread that was read: the run measures each message's own cost, not every member's first mark
 // at once, which a channel of the whole workspace makes the first time after everyone read it.
-const [{ marks }] = await sql<{ marks: string | null }[]>`select to_regclass('public.unreads')::text as marks`
-if (marks) await sql`update public.unreads set unread = true`
+const [found] = await sql<{ marks: string | null }[]>`select to_regclass('public.unreads')::text as marks`
+if (found?.marks) await sql`update public.unreads set unread = true`
 await sql.end()
 
 console.log(`seeded ${workspace.slug}: ${members} members, ${channels} public channels`)
