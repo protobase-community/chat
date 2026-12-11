@@ -12,18 +12,21 @@ export const serveChat = async (databaseUrl: string) => {
     env: { ...process.env, ...appEnv, DATABASE_URL: databaseUrl, PROTOBASE_URL: appUrl, PORT: String(appPort) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  // Kept from the start, so a stop after the process exited, by a signal too, does not wait for an exit already past.
+  let exited = false
+  const exit = new Promise((resolve) => child.once('exit', resolve)).then(() => (exited = true))
   let output = ''
   child.stdout.on('data', (chunk) => (output += chunk))
   child.stderr.on('data', (chunk) => (output += chunk))
 
   const stop = async () => {
     child.kill('SIGTERM')
-    await new Promise((resolve) => (child.exitCode === null ? child.once('exit', resolve) : resolve(undefined)))
+    await exit
   }
 
   const deadline = Date.now() + 60_000
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`protobase serve stopped:\n${output}`)
+    if (exited) throw new Error(`protobase serve stopped:\n${output}`)
     const status = await fetch(`${appUrl}/api/auth/status`).catch(() => undefined)
     if (status?.ok) return { url: appUrl, stop }
     await new Promise((resolve) => setTimeout(resolve, 500))

@@ -33,14 +33,14 @@ const post = async (path: string, body: unknown) => {
   return (await answer.json()) as { id: number }
 }
 
-const arrival = async (key: string) => {
-  const deadline = performance.now() + limit
-  while (performance.now() < deadline) {
+/** The arrival of the message `key` by `deadline`, which counts from its post, so a slow post counts too. */
+const arrival = async (key: string, deadline: number) => {
+  for (;;) {
     const found = arrivals.get(key)
     if (found) return found
+    if (performance.now() >= deadline) return
     await new Promise((resolve) => setTimeout(resolve, 5))
   }
-  return
 }
 
 /** Milliseconds from Ana's post of each message in `place` until it reached Ben's socket on `channel`. */
@@ -49,9 +49,10 @@ const measure = async (place: Record<string, number>, channel: string) => {
   for (let round = 0; round < rounds; round++) {
     const sent = performance.now()
     const { id } = await post('/messages', { ...place, body: `Round ${round}`, mentions: [] })
-    const heard = await arrival(String(id))
+    const heard = await arrival(String(id), sent + limit)
     expect(heard, `message ${id} did not reach Ben's socket within ${limit} ms`).toBeDefined()
     expect(heard!.channel).toBe(channel)
+    expect(heard!.at - sent, `message ${id} took more than ${limit} ms`).toBeLessThanOrEqual(limit)
     times.push(heard!.at - sent)
   }
   return times
