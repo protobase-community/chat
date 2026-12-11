@@ -30,5 +30,22 @@ manifest.overrides = { ...manifest.overrides, ...Object.fromEntries(packed.map((
 writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`)
 EOF
 
+# A pack of the same commit need not have the same bytes, so each @protobase package's integrity in the lockfile is
+# made the tarball's own; every other package stays as it was locked.
+node - "$app/bun.lock" "$packs" <<'EOF'
+const { createHash } = require('node:crypto')
+const { readFileSync, writeFileSync } = require('node:fs')
+const path = require('node:path')
+const [lockFile, packs] = process.argv.slice(2)
+const integrity = Object.fromEntries(
+  JSON.parse(readFileSync(path.join(packs, 'packages.json'), 'utf8')).map(({ name, tarball }) => [name, `sha512-${createHash('sha512').update(readFileSync(path.join(packs, tarball))).digest('base64')}`]),
+)
+const lines = readFileSync(lockFile, 'utf8').split('\n').map((line) => {
+  const name = /^\s+"(@protobase\/[^"]+)": \["@protobase\//.exec(line)?.[1]
+  return name && integrity[name] ? line.replace(/"sha512-[^"]+"\]/, `"${integrity[name]}"]`) : line
+})
+writeFileSync(lockFile, lines.join('\n'))
+EOF
+rm -rf "$app/node_modules/@protobase"
 (cd "$app" && bun install)
 echo "The app now runs Protobase from $checkout at $commit"
