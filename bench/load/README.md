@@ -46,8 +46,9 @@ client.
 
 ## Settings
 
-From the environment: `LOAD_MEMBERS` (10000), `LOAD_CHANNELS` (10 public channels), `LOAD_ACTIVE` (1000 clients)
-and `LOAD_RELAY_REQUEST_BYTES` (65536), the largest command the app may send the relay, which the platform sets by
+From the environment: `LOAD_MEMBERS` (10000), `LOAD_CHANNELS` (10 public channels), `LOAD_ACTIVE` (1000 clients),
+`LOAD_UNREAD` (`true`: every member's unread marks start unread, as in a busy workspace; `false`: they start read, so
+the first message in each channel marks every member unread) and `LOAD_RELAY_REQUEST_BYTES` (65536), the largest command the app may send the relay, which the platform sets by
 plan; 65536 is the starter plan's. Before the channels stopped noticing messages, the app sent the relay every member
 of the workspace with each message to a public channel, about 350 KB for 10,000 members, so under the starter plan's
 limit those messages reached nobody and runs used `4194304`. After `--`, the load generator's flags, for example:
@@ -85,6 +86,13 @@ microseconds since the Unix epoch:
 | `statements.csv`, `queries.csv` | statement in each `pg_stat_statements` snapshot; its text |
 | `tables.csv`, `wal.csv` | table in each snapshot, with the rows it inserted, updated and deleted, triggers' included; the WAL written and the commits |
 | `loadgen.json` | the load generator's settings and its own CPU time and peak memory |
+
+`edge/requests.tsv` holds each request the app answered with its time at the edge, and `servers.log` a tenth of the
+database's statements with their duration; `timings.sql` gives each type's median and 99th percentile from them:
+
+```sh
+docker run --rm -v "$PWD/bench/load/runs/<run>:/records" -v "$PWD/bench/load/timings.sql:/timings.sql:ro" -w /records chat-load-tools duckdb run.duckdb -f /timings.sql
+```
 
 `summary.sql` loads them into `run.duckdb` and writes `summary.txt`: deliveries made and missing, the latency to the
 other members and back to the sender, the post's own time, the latency by 5 seconds as the rate climbs, the spread of

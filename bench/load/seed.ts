@@ -24,7 +24,14 @@ const count = (name: string) => {
   return value
 }
 
+const flag = (name: string) => {
+  const value = setting(name)
+  if (value !== 'true' && value !== 'false') throw new Error(`${name} must be true or false, not "${value}"`)
+  return value === 'true'
+}
+
 const members = count('LOAD_MEMBERS')
+const startUnread = flag('LOAD_UNREAD')
 const channels = count('LOAD_CHANNELS')
 const password = setting('LOAD_PASSWORD')
 
@@ -45,11 +52,12 @@ await sql`
   insert into public.channels (organization_id, name, kind, author_id)
   select ${organization.id}, format('room-%s', n), 'public', ${owner!.id}
   from generate_series(2, ${channels}::int) n`
-// Every member's unread marks start unread, as in a busy workspace whose members have not read its latest messages, so a
-// message marks nothing unread that was read: the run measures each message's own cost, not every member's first mark
-// at once, which a channel of the whole workspace makes the first time after everyone read it.
+// With LOAD_UNREAD true, every member's unread marks start unread, as in a busy workspace whose members have not read
+// its latest messages, so a message marks nothing unread that was read: the run measures each message's own cost. With
+// false they start read, as right after everyone read everything, so the first message in each channel marks every
+// member of the workspace unread.
 const [found] = await sql<{ marks: string | null }[]>`select to_regclass('public.unreads')::text as marks`
-if (found?.marks) await sql`update public.unreads set unread = true`
+if (found?.marks && startUnread) await sql`update public.unreads set unread = true`
 await sql.end()
 
 console.log(`seeded ${workspace.slug}: ${members} members, ${channels} public channels`)

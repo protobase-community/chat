@@ -4,7 +4,7 @@
 # generator runs, writes summary.txt with summary.sql, and removes the stack and its database again, whether the run
 # passed or not. The records and the servers' logs stay in the run's folder, LOAD_RUN_DIR, by default bench/load/runs/<UTC time>.
 #
-# Settings, from the environment: LOAD_MEMBERS (10000), LOAD_CHANNELS (10), LOAD_ACTIVE (1000),
+# Settings, from the environment: LOAD_MEMBERS (10000), LOAD_CHANNELS (10), LOAD_ACTIVE (1000), LOAD_UNREAD (true),
 # LOAD_RELAY_REQUEST_BYTES (65536, the starter plan's limit on a command to the relay), and the load
 # generator's flags after `--`, such as `-interval 30s -measure 60s` (`docker run chat-load-tools loadgen -h` lists
 # them). It needs Docker with Compose, and nothing else on the host.
@@ -15,6 +15,7 @@ members=${LOAD_MEMBERS:-10000}
 channels=${LOAD_CHANNELS:-10}
 active=${LOAD_ACTIVE:-1000}
 request_bytes=${LOAD_RELAY_REQUEST_BYTES:-65536}
+unread=${LOAD_UNREAD:-true}
 [ "${1:-}" = -- ] && shift
 
 export LOAD_RUN_DIR=${LOAD_RUN_DIR:-$here/runs/$(date -u +%Y%m%dT%H%M%SZ)}
@@ -48,6 +49,7 @@ trap finish EXIT
   echo "channels=$channels"
   echo "active=$active"
   echo "relay_request_bytes=$request_bytes"
+  echo "unread=$unread"
   echo "loadgen_flags=$*"
 } > "$LOAD_RUN_DIR/settings.txt"
 
@@ -67,7 +69,7 @@ chmod 0644 "$LOAD_RUN_DIR/changes/live.key" "$LOAD_RUN_DIR/changes/relay.key"
 # replica identity holds a generated column the publication leaves out, such as direct_messages.member_key.
 compose exec -T postgres psql -q -U protobase -d chat -c 'create publication protobase_changes for all tables with (publish_generated_columns = stored)'
 compose run --rm -T changes --config /etc/protobase-changes/changes.json --migrate
-compose run --rm -T -e LOAD_MEMBERS="$members" -e LOAD_CHANNELS="$channels" -e LOAD_PASSWORD app \
+compose run --rm -T -e LOAD_MEMBERS="$members" -e LOAD_CHANNELS="$channels" -e LOAD_UNREAD="$unread" -e LOAD_PASSWORD app \
   bun run protobase run bench/load/seed.ts
 compose run --rm -T -e LOAD_RELAY_REQUEST_BYTES="$request_bytes" app bun bench/load/relay-apps.ts > "$LOAD_RUN_DIR/relay-apps.json"
 compose up --detach --wait changes app edge relay
