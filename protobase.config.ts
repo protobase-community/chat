@@ -24,6 +24,14 @@ export default defineConfig({
   // No PostgREST-compatible API: it runs under the tables' row-level security, which these tables do not have, rather
   // than the resources' access rules, so a key set in the environment must not turn it on.
   apiKeys: false,
+  // jobs/unreads-mark.ts marks a new message's channel unread for each member who had read it, after the message commits.
+  jobs: {
+    'unreads-mark': {
+      description: "Marks a new message's channel unread for every member who had read it.",
+      arguments: { message_id: 'integer' },
+      longQueries: true,
+    },
+  },
   // The bell and browser push: config/messages/notify.ts tells people of the messages that mention them or write to them.
   notifications: {},
   // "Set a status" in the user menu: busy, do not disturb or a text such as "Having lunch", which the workspace sees beside

@@ -93,20 +93,30 @@ $$;
 
 create trigger member_unreads after insert or delete on auth.member for each row execute function public.member_unreads();
 
--- A message of a conversation's flow counts each mention, then marks unread the rows still read, its author's apart.
+-- A message of a conversation's flow counts each mention at once, a message in a direct message mentioning everyone
+-- else in it, and marks those rows unread. Marking the rest of a channel's members unread can write a row for each of
+-- them, everyone in the workspace for a public channel, so the `unreads-mark` job does it after the message commits:
+-- one waits per channel at a time, which every message meanwhile shares.
 create function public.message_unreads() returns trigger language plpgsql as $$
 begin
   if new.channel_id is not null then
     update public.unreads set mention_count = mention_count + 1, unread = true, message_id = new.id
     where channel_id = new.channel_id and user_id <> new.author_id and user_id in (select jsonb_array_elements_text(new.mentions));
-    update public.unreads set unread = true, message_id = new.id
-    where channel_id = new.channel_id and not unread and user_id <> new.author_id;
+    perform jobs.enqueue('unreads-mark', jsonb_build_object('message_id', new.id), key => 'unreads-mark:' || new.channel_id);
   else
     update public.unreads set mention_count = mention_count + 1, unread = true, message_id = new.id
     where direct_message_id = new.direct_message_id and user_id <> new.author_id;
   end if;
   return null;
 end
+$$;
+
+-- What the `unreads-mark` job runs: the rows of the message's channel still read, its author's apart, marked unread
+-- with the message that did it.
+create function public.mark_channel_unread(message integer) returns void language sql as $$
+  update public.unreads u set unread = true, message_id = m.id
+  from public.messages m
+  where m.id = message and u.channel_id = m.channel_id and not u.unread and u.user_id <> m.author_id
 $$;
 
 create trigger messages_unreads after insert on public.messages
