@@ -49,10 +49,16 @@ services:
       POSTGRES_PASSWORD: protobase
       POSTGRES_DB: chat
     shm_size: 1gb
+    # A health check must leave no orphan for Postgres to reap: as PID 1 it would, and it takes an unknown child that
+    # exits with 2, as pg_isready does when it gets no answer in time, for a crashed backend, ending every connection
+    # and restarting. With init, a small init process is PID 1 and reaps orphans; the exec form has no shell between
+    # Docker and pg_isready, so a timeout kills pg_isready itself. 127.0.0.1 reaches only the real server, not the
+    # image's setup server, which listens on the socket alone.
+    init: true
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U protobase -d chat']
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'protobase', '-d', 'chat']
       interval: 2s
-      timeout: 3s
+      timeout: 5s
       retries: 30
 
   app:
