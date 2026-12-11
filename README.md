@@ -71,6 +71,11 @@ both that passes the relay's socket routes to it (`test/roundtrip/compose.yml`),
 95th percentile and maximum of each path, and stops them again. It fails only when a message does not arrive within
 5 seconds. `bun run test` and CI leave it out: it runs only with `CHAT_ROUNDTRIP_TEST=true`, which the script sets.
 
+`bun run bench:load` (`bench/load/run.sh`) is a load benchmark: 10,000 members in one workspace, 1,000 of them
+signed in and connected to the realtime relay at once, sending and receiving messages, on the stack the app runs on in
+production. It needs Docker alone, takes a few minutes and keeps every message's timings for questions later;
+`bench/load/README.md` tells how to run it and read it.
+
 ## What it does
 
 | Feature | Here |
