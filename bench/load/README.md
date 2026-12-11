@@ -48,9 +48,9 @@ client.
 
 From the environment: `LOAD_MEMBERS` (10000), `LOAD_CHANNELS` (10 public channels), `LOAD_ACTIVE` (1000 clients)
 and `LOAD_RELAY_REQUEST_BYTES` (65536), the largest command the app may send the relay, which the platform sets by
-plan; 65536 is the starter plan's. The app sends the relay every member of the workspace with each message to a
-public channel, about 350 KB for 10,000 members, so under the starter plan's limit those messages reach nobody; the
-runs so far used `4194304`. After `--`, the load generator's flags, for example:
+plan; 65536 is the starter plan's. Before the channels stopped noticing messages, the app sent the relay every member
+of the workspace with each message to a public channel, about 350 KB for 10,000 members, so under the starter plan's
+limit those messages reached nobody and runs used `4194304`. After `--`, the load generator's flags, for example:
 
 ```sh
 LOAD_ACTIVE=2000 bench/load/run.sh -- -interval 30s -measure 2m
