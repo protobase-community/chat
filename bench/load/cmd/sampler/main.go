@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -41,22 +42,25 @@ func run() error {
 	}
 	defer conn.Close(context.Background())
 
-	containers, err := newCSV(filepath.Join(*out, "containers.csv"), "service", "sampled_at", "cpu_ns", "memory_bytes")
-	if err != nil {
-		return err
+	var files []*csvFile
+	open := func(name string, header ...string) *csvFile {
+		file, err := newCSV(filepath.Join(*out, name), header...)
+		if err != nil {
+			file = &csvFile{failed: err}
+		}
+		files = append(files, file)
+		return file
 	}
-	statements, err := newCSV(filepath.Join(*out, "statements.csv"), "sampled_at", "query_id", "calls", "total_exec_ms", "rows", "blocks_hit", "blocks_read")
-	if err != nil {
-		return err
-	}
-	queries, err := newCSV(filepath.Join(*out, "queries.csv"), "query_id", "query")
-	if err != nil {
-		return err
-	}
+	containers := open("containers.csv", "service", "sampled_at", "cpu_ns", "memory_bytes")
+	statements := open("statements.csv", "sampled_at", "query_id", "calls", "total_exec_ms", "rows", "blocks_hit", "blocks_read")
+	queries := open("queries.csv", "query_id", "query")
 
 	samples := make(chan containerSample, 64)
 	var following sync.WaitGroup
+	// The containers followed now, by id: one whose stats stream ended is followed again at the next look while it
+	// runs, such as after an error.
 	followed := map[string]bool{}
+	ended := make(chan string)
 	d := newDocker(*socket)
 	// Containers that start later, such as the load generator's, are followed from the next look.
 	look := func() error {
@@ -74,6 +78,10 @@ func run() error {
 				defer following.Done()
 				if err := d.follow(ctx, id, service, samples); err != nil {
 					fmt.Fprintf(os.Stderr, "sampler: %s: %v\n", service, err)
+				}
+				select {
+				case ended <- id:
+				case <-ctx.Done():
 				}
 			}()
 		}
@@ -118,26 +126,30 @@ func run() error {
 			failed = look()
 		case <-snapshots.C:
 			failed = take(ctx)
+		case id := <-ended:
+			delete(followed, id)
 		case <-ctx.Done():
 		}
 	}
-	if failed != nil && ctx.Err() == nil {
-		return failed
+	// A look or snapshot the stop cut short is no failure.
+	if ctx.Err() != nil {
+		failed = nil
+	}
+	// Stopped: one last snapshot, so the statistics cover the whole run.
+	if failed == nil {
+		failed = take(context.Background())
 	}
 
-	// Stopped: one last snapshot, so the statistics cover the whole run.
-	if err := take(context.Background()); err != nil {
-		return err
-	}
+	// Whether it stopped or failed, what was sampled is written out.
+	stop()
 	following.Wait()
 	close(samples)
 	<-written
-	for _, file := range []*csvFile{containers, statements, queries} {
-		if err := file.close(); err != nil {
-			return err
-		}
+	closed := make([]error, 0, len(files))
+	for _, file := range files {
+		closed = append(closed, file.close())
 	}
-	return nil
+	return errors.Join(append([]error{failed}, closed...)...)
 }
 
 func micros(at time.Time) string { return strconv.FormatInt(at.UnixMicro(), 10) }

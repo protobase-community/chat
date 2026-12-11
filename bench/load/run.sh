@@ -26,7 +26,10 @@ export DOCKER_SOCKET=$(docker context inspect --format '{{.Endpoints.docker.Host
 if docker info --format '{{.SecurityOptions}}' | grep -q rootless; then
   export LOAD_UID=0 LOAD_GID=0 DOCKER_GID=0
 else
-  export LOAD_UID=$(id -u) LOAD_GID=$(id -g) DOCKER_GID=$(stat -c %g "$DOCKER_SOCKET")
+  # GNU stat on Linux, BSD stat on macOS.
+  DOCKER_GID=$(stat -c %g "$DOCKER_SOCKET" 2>/dev/null || stat -f %g "$DOCKER_SOCKET")
+  [ -n "$DOCKER_GID" ] || { echo "No group of the Docker socket $DOCKER_SOCKET" >&2; exit 1; }
+  export LOAD_UID=$(id -u) LOAD_GID=$(id -g) DOCKER_GID
 fi
 export LOAD_PASSWORD=$(head -c 18 /dev/urandom | base64 | tr '+/' '-_')
 

@@ -37,6 +37,12 @@ func run() error {
 	if *password == "" {
 		return fmt.Errorf("no password: set -password or LOAD_PASSWORD")
 	}
+	if *active < 1 {
+		return fmt.Errorf("-active must be 1 or more, not %d", *active)
+	}
+	if *interval <= 0 {
+		return fmt.Errorf("-interval must be above 0, not %s", interval)
+	}
 	settings := map[string]any{
 		"app": *appURL, "active": *active, "interval": interval.String(), "direct_share": *directShare,
 		"direct_partners": *partners, "setup_concurrency": *concurrency, "warmup": warmup.String(),

@@ -214,6 +214,9 @@ func (s *socket) close() {
 	select {
 	case <-s.done:
 	case <-time.After(5 * time.Second):
+		// The relay did not answer the close: closing the connection ends the reader, whose last record waits for it.
+		_ = s.conn.Close()
+		<-s.done
 	}
 	_ = s.conn.Close()
 }

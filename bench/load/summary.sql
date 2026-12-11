@@ -6,8 +6,13 @@
 create or replace table phases as select * from read_csv('phases.csv');
 create or replace table clients as select * from read_csv('clients.csv', types = {'closed_by': 'varchar'});
 create or replace table memberships as select * from read_csv('memberships.csv');
-create or replace table sends as select * from read_csv('sends.csv', types = {'error': 'varchar'});
-create or replace table deliveries as select * from read_csv('deliveries.csv');
+create or replace table sends as select * from read_csv('sends.csv', types = {
+  'message_id': 'bigint', 'client': 'integer', 'channel': 'varchar', 'started_at': 'bigint', 'answered_at': 'bigint',
+  'error': 'varchar'});
+-- Only what reached a socket by the end of the drain counts, whichever order the sockets closed in after it.
+create or replace table deliveries as
+select * from read_csv('deliveries.csv', types = {'client': 'integer', 'message_id': 'bigint', 'received_at': 'bigint'})
+where received_at < (select ended_at from phases where phase = 'drain');
 create or replace table containers as select * from read_csv('containers.csv');
 create or replace table statements as select * from read_csv('statements.csv');
 create or replace table queries as select * from read_csv('queries.csv', types = {'query': 'varchar'});
