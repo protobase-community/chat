@@ -39,6 +39,10 @@ services:
       POSTGRES_PASSWORD: protobase
       POSTGRES_DB: chat
     shm_size: 1gb
+    # An init as the container's first process, rather than Postgres: a health check that timed out under load leaves
+    # its pg_isready to the first process, and Postgres takes a child it did not start that exits for a crashed one,
+    # restarting every connection ("untracked child process ... exited with exit code 2").
+    init: true
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U protobase -d chat']
       interval: 2s
