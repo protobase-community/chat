@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.140.1",
+  "protobaseVersion": "0.14.2",
   "endsAt": {
-    "file": "041_changes.sql",
-    "id": "5a7bc2cc-689e-4346-a0b1-12d644850a99"
+    "id": "f61fd1d8-e538-4727-9357-b87a37d67c2d",
+    "after": "5a7bc2cc-689e-4346-a0b1-12d644850a99"
   },
-  "modelHash": "3a00b5a64a1f2f746b862befc9816c59e9a60dac5429183b645210ba32311ae5",
+  "modelHash": "72e80bc7e552026cec47a82a4cdffa93b4dac3dc1ed835108bdd4ed37e24304a",
   "model": {
     "auth": {
       "schema": "auth",
@@ -317,44 +317,51 @@
           "triggers": {
             "channels": {
               "version": 1,
-              "digest": "5d8897c8af82135f",
+              "digest": "88c1b1791c75420c",
               "table": {
                 "name": "channels"
               }
             },
             "direct_messages": {
               "version": 1,
-              "digest": "b009945a2478ebf3",
+              "digest": "78e84ace81c5d892",
               "table": {
                 "name": "direct_messages"
               }
             },
             "messages": {
               "version": 1,
-              "digest": "55a794ea14081d99",
+              "digest": "fc08b2de1a1a1d18",
               "table": {
                 "name": "messages"
               }
             },
             "presences": {
               "version": 1,
-              "digest": "fe76c7601f973882",
+              "digest": "a27ba379185115e4",
               "table": {
                 "name": "presences"
               }
             },
             "read_positions": {
               "version": 1,
-              "digest": "64299bd2bb8726c1",
+              "digest": "e2475c86331724cd",
               "table": {
                 "name": "read_positions"
               }
             },
             "reactions": {
               "version": 1,
-              "digest": "9feccf95ed0107af",
+              "digest": "efacd55a9d9b3425",
               "table": {
                 "name": "reactions"
+              }
+            },
+            "unreads": {
+              "version": 1,
+              "digest": "e144fc837bb84c34",
+              "table": {
+                "name": "unreads"
               }
             }
           }

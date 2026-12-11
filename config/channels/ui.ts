@@ -31,6 +31,7 @@ export const channelsView = view<typeof channels>('channels')
       field: 'channel_id',
       subtitle: 'topic',
       readPosition: { resource: 'read_positions', field: 'channel_id', message: 'last_read_id' },
+      unreads: { resource: 'unreads', field: 'channel_id', unread: 'unread', mentions: 'mention_count' },
       call: callFunctions.channels,
       placeholder: 'Message #{{name}}',
       empty: 'This is the start of #{{name}}.',

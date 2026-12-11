@@ -45,6 +45,9 @@ export default defineConfig({
         direct_messages: { members: { field: 'member_ids' }, mentions: 'mentions' },
       },
       presence: { resource: 'presences', user: 'user_id', status: 'status', at: 'since' },
+      // No change of a record is noticed on the channels, which carry typing, calls and who is in them: a page follows
+      // the messages it shows, and the sidebar its unread marks, over live queries.
+      notices: false,
     },
   },
 })
