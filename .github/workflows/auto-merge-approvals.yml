@@ -10,6 +10,8 @@ on:
     types: [labeled, ready_for_review, unlabeled]
   pull_request_review:
     types: [submitted, dismissed]
+  issue_comment:
+    types: [created]
   # This repository's CI workflows, by name. Never list auto-merge-approvals itself.
   workflow_run:
     workflows: [ci]
