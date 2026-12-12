@@ -342,9 +342,10 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 - **Notifications from the server.** `notifications: {}` in `protobase.config.ts` turns on Protobase's
   [notifications](https://docs.protobase.net/reference/notifications/): the bell in the top bar, each person's inbox, and
   push to the browsers they turn it on in through Web Push, with the tables `protobase migration` wrote
-  (`db/migrations/014_notifications.sql`). Messages declare `.events((e) => [e.created()])`, and the subscription
-  `notifyOfMessages` (`config/messages/notify.ts`, exported from `config/index.ts`) runs on the server for each
-  `messages.created`, whoever wrote it, a reply in a thread too: it tells the people the message mentions and a direct
+  (`db/migrations/014_notifications.sql`). Messages declare `messages.created` and `messages.notifying`, a new message
+  that may tell someone: a direct message, or one that mentions someone besides its author (`mayTellAnyone` in
+  `told-of.ts`). The subscription `notifyOfMessages` (`config/messages/notify.ts`, exported from `config/index.ts`) runs
+  on the server for each `messages.notifying`, so a channel message that mentions nobody queues no job, whoever wrote it, a reply in a thread too: it tells the people the message mentions and a direct
   message's other members (`told-of.ts`), never its author, of a private channel or direct message only its members, and of those only the
   workspace's members whose roles read messages, since a notification shows the message's start. It sends with
   `sendNotification(db, { userIds, inbox: true }, ...)`, a background job, a notification that names the sender, the
