@@ -1,5 +1,6 @@
 import { f, resource, where, type AccessContext } from '@protobase/schema'
 import { roles } from '../roles'
+import { mayTellAnyone } from './told-of'
 
 /** The most people one message mentions, as the comments' mentions allow. */
 export const maxMentions = 20
@@ -56,6 +57,7 @@ export const messages = resource('messages')
     update: roles.can('messages.update').and(mine),
     delete: roles.can('messages.delete'),
   })
-  // messages.created, which config/messages/notify.ts tells the people it mentions or writes to of.
-  .events((e) => [e.created()])
+  // messages.notifying, a new message that may tell someone, which config/messages/notify.ts tells the people it mentions
+  // or writes to of; the rest, most channel messages, queue no job for it.
+  .events((e) => [e.created(), e.created('notifying', { match: ({ after }) => after != null && mayTellAnyone(after) })])
   .live()

@@ -1,3 +1,4 @@
+import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
@@ -132,5 +133,20 @@ describe('do not disturb', () => {
     const body = 'Are you around, @Ana Silva?'
     await say('ben', { channel_id: general.id }, body, [ids.ana])
     expect(await arrived('ana', body)).toMatchObject({ title: 'Ben Adeyemi mentioned you in #general' })
+  }, waits)
+})
+
+describe('a channel message that mentions nobody', () => {
+  it('queues no notification job, as one that mentions someone does', async () => {
+    await say('ana', { channel_id: general.id }, 'Morning, all')
+    await say('ana', { channel_id: general.id }, 'Morning, @Ben Adeyemi', [ids.ben])
+    await arrived('ben', 'Morning, @Ben Adeyemi')
+    const sql = postgres(database.databaseUrl, { max: 1, onnotice: () => {} })
+    const bodies = await sql<{ body: string }[]>`
+      select data #>> '{event,data,after,body}' as body from jobs.job
+      where name like 'webhooks.deliver%' and data ->> 'subscription' = 'notifyOfMessages'`
+    await sql.end()
+    expect(bodies.map((row) => row.body)).toContain('Morning, @Ben Adeyemi')
+    expect(bodies.map((row) => row.body)).not.toContain('Morning, all')
   }, waits)
 })
