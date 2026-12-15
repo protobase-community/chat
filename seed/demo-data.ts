@@ -65,9 +65,18 @@ export const messages: DemoMessage[] = [
   { channel: 'launch', author: 'sam', day: 0, at: '11:15', body: '@Maya Jansen the announcement draft is ready for a look.', mentions: ['maya'] },
 ]
 
-/** When a demo message was sent, from the day the seed runs. */
-export const sentAt = (message: DemoMessage, today: Date) => {
+/** The time of `message` on the day `days` before `base`'s, in UTC. */
+const timeOn = (message: DemoMessage, base: Date, days: number) => {
   const [hours, minutes] = message.at.split(':').map(Number)
-  const sent = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - message.day, hours, minutes))
-  return sent.toISOString()
+  return new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - days, hours, minutes))
+}
+
+/**
+ * When a demo message was sent, as the seed writes it at `now`. Day 0 is today, unless a message of today would still
+ * be to come at `now`: then the whole conversation is a day earlier, so none is later than the seed and what a visitor
+ * writes after it comes after the conversation.
+ */
+export const sentAt = (message: DemoMessage, now: Date) => {
+  const late = messages.some((other) => other.day === 0 && timeOn(other, now, 0) > now)
+  return timeOn(message, now, message.day + (late ? 1 : 0)).toISOString()
 }

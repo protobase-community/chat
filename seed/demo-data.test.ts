@@ -10,6 +10,20 @@ describe('the demo conversation', () => {
     expect(new Set(times.map((time) => time.slice(0, 10)))).toEqual(new Set(['2026-10-26', '2026-10-27']))
   })
 
+  it('is all sent before the seed runs, so a visitor’s message comes after it', () => {
+    const early = new Date('2026-10-27T08:00:00Z')
+    const times = messages.map((message) => sentAt(message, early))
+    expect(times.every((time) => time < early.toISOString())).toBe(true)
+    expect(new Set(times.map((time) => time.slice(0, 10)))).toEqual(new Set(['2026-10-25', '2026-10-26']))
+  })
+
+  it('keeps today’s messages on today once the last of them has been sent', () => {
+    const latest = messages.filter((message) => message.day === 0).map((message) => message.at).sort().at(-1)!
+    const now = new Date(`2026-10-27T${latest}:00Z`)
+    expect(messages.filter((message) => message.day === 0).map((message) => sentAt(message, now).slice(0, 10))).toContain('2026-10-27')
+    expect(messages.map((message) => sentAt(message, now)).every((time) => time <= now.toISOString())).toBe(true)
+  })
+
   it('happens in every channel and direct message', () => {
     const places = messages.map((message) => ('channel' in message ? `#${message.channel}` : message.directMessage))
     expect(new Set(places)).toEqual(new Set([...channels.map((channel) => `#${channel.name}`), ...Object.keys(directMessages)]))
