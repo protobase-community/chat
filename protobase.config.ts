@@ -19,6 +19,10 @@ export default defineConfig({
       createDescription:
         'A workspace holds your team’s channels and direct messages. Next, you land in #general. To join an existing ' +
         'workspace instead, ask someone in it to invite the email you signed in with.',
+      // Owners and admins invite their team from the sidebar, several addresses at once, and whoever accepts reads and
+      // writes the workspace's channels straight away.
+      sidebarInvite: true,
+      invitationAppRoles: ['participant'],
     },
   },
   // No PostgREST-compatible API: it runs under the tables' row-level security, which these tables do not have, rather
