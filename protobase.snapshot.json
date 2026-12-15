@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.140.1",
+  "protobaseVersion": "0.153.4",
   "endsAt": {
-    "file": "041_changes.sql",
-    "id": "5a7bc2cc-689e-4346-a0b1-12d644850a99"
+    "id": "a0b25ba1-fc88-4a92-a049-b6105be69f70",
+    "after": "67f02d0c-3cea-4a63-b99f-0e587465b80b"
   },
-  "modelHash": "3a00b5a64a1f2f746b862befc9816c59e9a60dac5429183b645210ba32311ae5",
+  "modelHash": "5187fb3c56a4662ef5238998b209189fac22b30824336be3e39c89b628ce4e27",
   "model": {
     "auth": {
       "schema": "auth",
@@ -15,7 +15,7 @@
       "scopedTablesCarryOrganization": true,
       "modules": {
         "auth": {
-          "lastStep": 8,
+          "lastStep": 10,
           "tables": {
             "user": {
               "name": "user",
@@ -56,10 +56,14 @@
                 "user_id": "user_id",
                 "impersonated_by": "impersonated_by",
                 "active_role": "active_role",
+                "sign_in_provider": "sign_in_provider",
+                "sign_in_sid": "sign_in_sid",
+                "device_name": "device_name",
                 "active_organization_id": "active_organization_id"
               },
               "indexes": {
-                "session_user_id_idx": "session_user_id_idx"
+                "session_user_id_idx": "session_user_id_idx",
+                "session_sign_in_sid_idx": "session_sign_in_sid_idx"
               }
             },
             "account": {
@@ -123,10 +127,12 @@
                 "organization_id": "organization_id",
                 "revoked_at": "revoked_at",
                 "rev": "rev",
-                "visible_since": "visible_since"
+                "visible_since": "visible_since",
+                "transaction_id": "transaction_id"
               },
               "indexes": {
-                "token_revocation_visible_since_idx": "token_revocation_visible_since_idx"
+                "token_revocation_visible_since_idx": "token_revocation_visible_since_idx",
+                "token_revocation_transaction_id_idx": "token_revocation_transaction_id_idx"
               }
             },
             "token_revision": {
@@ -302,7 +308,7 @@
       "jobs": {
         "lastStep": 1,
         "replaceables": {
-          "functions": 5
+          "functions": 6
         }
       },
       "changes": {
@@ -317,42 +323,42 @@
           "triggers": {
             "channels": {
               "version": 1,
-              "digest": "5d8897c8af82135f",
+              "digest": "88c1b1791c75420c",
               "table": {
                 "name": "channels"
               }
             },
             "direct_messages": {
               "version": 1,
-              "digest": "b009945a2478ebf3",
+              "digest": "78e84ace81c5d892",
               "table": {
                 "name": "direct_messages"
               }
             },
             "messages": {
               "version": 1,
-              "digest": "55a794ea14081d99",
+              "digest": "fc08b2de1a1a1d18",
               "table": {
                 "name": "messages"
               }
             },
             "presences": {
               "version": 1,
-              "digest": "fe76c7601f973882",
+              "digest": "a27ba379185115e4",
               "table": {
                 "name": "presences"
               }
             },
             "read_positions": {
               "version": 1,
-              "digest": "64299bd2bb8726c1",
+              "digest": "e2475c86331724cd",
               "table": {
                 "name": "read_positions"
               }
             },
             "reactions": {
               "version": 1,
-              "digest": "9feccf95ed0107af",
+              "digest": "efacd55a9d9b3425",
               "table": {
                 "name": "reactions"
               }
@@ -450,8 +456,8 @@
           },
           "organization": {
             "member": {
-              "version": 1,
-              "digest": "55d2e8c010c923bc",
+              "version": 4,
+              "digest": "87da4c90e1acd180",
               "table": {
                 "schema": "auth",
                 "name": "member"
@@ -462,6 +468,17 @@
       },
       "limits": {
         "lastStep": 2,
+        "replaceables": {}
+      },
+      "realtime_broadcasts": {
+        "lastStep": 1,
+        "replaceables": {
+          "send": 1,
+          "broadcast_changes": 1
+        }
+      },
+      "live_access": {
+        "lastStep": 1,
         "replaceables": {}
       }
     }
@@ -846,14 +863,18 @@
       "auth.session.active_organization_id",
       "auth.session.active_role",
       "auth.session.created_at",
+      "auth.session.device_name",
       "auth.session.expires_at",
       "auth.session.id",
       "auth.session.impersonated_by",
       "auth.session.ip_address",
+      "auth.session.sign_in_provider",
+      "auth.session.sign_in_sid",
       "auth.session.token",
       "auth.session.updated_at",
       "auth.session.user_agent",
       "auth.session.user_id",
+      "auth.session_sign_in_sid_idx",
       "auth.session_user_id_idx",
       "auth.sign_in_policy",
       "auth.sign_in_policy.created_at",
@@ -889,8 +910,10 @@
       "auth.token_revocation.rev",
       "auth.token_revocation.revoked_at",
       "auth.token_revocation.session_id",
+      "auth.token_revocation.transaction_id",
       "auth.token_revocation.user_id",
       "auth.token_revocation.visible_since",
+      "auth.token_revocation_transaction_id_idx",
       "auth.token_revocation_visible_since_idx",
       "auth.two_factor",
       "auth.two_factor.backup_codes",
