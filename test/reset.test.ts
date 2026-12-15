@@ -1,5 +1,5 @@
 import { loadProjectAuth } from '@protobase/cli/auth'
-import { addMember, createOrganization, createUser, setMemberRoles, type AdminAuth } from '@protobase/server'
+import { addMember, createOrganization, createUser, removeMember, setMemberRoles, type AdminAuth } from '@protobase/server'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seedDemoWorkspace } from '../seed/demo-workspace'
@@ -125,10 +125,12 @@ describe('the demo reset', () => {
       await tx`
         insert into public.read_positions (organization_id, user_id, channel_id, last_read_id) values (${demo}, ${maya}, ${channel!.id}, ${message!.id})`
     })
-    // A visitor invited someone and made Sam an admin; the developer's own account joined as the local seed adds it.
+    // A visitor invited someone, made Sam the owner and removed Maya, so Sam is the only owner; the developer's own
+    // account joined as the local seed adds it.
     await createUser(auth, { email: 'guest@example.com', name: 'A visitor’s guest', password: 'a-long-password-2' })
     await addMember(auth, { organization: 'demo', email: 'guest@example.com', appRoles: ['participant'] })
-    await setMemberRoles(auth, { organization: 'demo', email: 'sam@example.com', role: 'admin' })
+    await setMemberRoles(auth, { organization: 'demo', email: 'sam@example.com', role: 'owner' })
+    await removeMember(auth, { organization: 'demo', email: 'maya@example.com' })
     expect(await demoState()).not.toEqual(seeded)
   }, 60_000)
 
@@ -141,7 +143,7 @@ describe('the demo reset', () => {
   it('leaves only the seed’s people in the workspace, with the seed’s roles', async () => {
     expect((await demoState()).members).toEqual([
       { email: 'lena@example.com', role: 'member', app_roles: ['participant'] },
-      { email: 'maya@example.com', role: 'owner', app_roles: expect.any(Array) },
+      { email: 'maya@example.com', role: 'owner', app_roles: ['participant', 'moderator'] },
       { email: 'sam@example.com', role: 'member', app_roles: ['participant'] },
     ])
   })
