@@ -32,7 +32,8 @@ Members page, and can delete anyone's messages.
 It runs again without doubling anything, keeping what you wrote, and needs your own account first, since the first
 account is always the superuser. `bun run db:seed` resets the demo workspace instead, as the hosted demo does every
 hour: every message, thread, reaction, file, read position, channel and direct message in it goes, yours too, and the
-seed's come back as new. Other workspaces, the accounts and the workspace's members stay as they are. Set your
+seed's come back as new. Its members go back to the three demo people with their roles, so anyone else leaves it,
+your own account too: `bun run seed` adds yours again. Other workspaces and the accounts stay as they are. Set your
 own `PROTOBASE_SECRET` in `.env` (`openssl rand -base64 32`): it also signs the files' upload tickets and download
 links. Shared files are kept in `data/files/private`, which git ignores. `bun run db:down` stops the database.
 

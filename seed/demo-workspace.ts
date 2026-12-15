@@ -2,16 +2,18 @@ import { randomBytes } from 'node:crypto'
 import type postgres from 'postgres'
 import { addMember, createOrganization, createUser, hasUsers, type AdminAuth } from '@protobase/server'
 import { allOrganizations, allUsers } from './all-pages'
+import { participant } from './demo-members'
 import { channels, directMessages, messages, owner, people, sentAt, workspace, type DemoChannel, type DemoMessage, type Person } from './demo-data'
 
 /**
  * Writes the demo workspace, leaving what is there already as it is, so it runs again without doubling anything: a
  * person, the workspace, a membership, a channel or a direct message that exists is kept, and one that has messages
  * gets none.
- * The developer's own account, the store's first, joins it as its admin and moderator. Answers the passwords of the people it created, which nobody can read again later.
+ * Its members are the demo people alone; the local seed adds the developer's own account after (developer-member.ts).
+ * Answers the passwords of the people it created, which nobody can read again later.
  * `clear`, when given, runs first in the transaction that writes the conversations, with the workspace's id.
  */
-export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, today: Date, clear?: (tx: postgres.TransactionSql, organizationId: string) => Promise<void>) => {
+export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, now: Date, clear?: (tx: postgres.TransactionSql, organizationId: string) => Promise<void>) => {
   // The store's first account is always a superuser: it is the developer's own, never a demo person's.
   if (!(await hasUsers(auth))) throw new Error('Create your own account first: bun run protobase users create you@example.com --role admin --generate-password')
 
@@ -28,17 +30,10 @@ export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, toda
   const organization = existing ?? (await createOrganization(auth, { ...workspace, owner: people[owner].email })).organization
   const members = new Set(existing?.members.map((member) => member.email) ?? [people[owner].email])
   for (const person of Object.values(people)) {
-    if (!members.has(person.email)) await addMember(auth, { organization: workspace.slug, email: person.email, appRoles: ['participant'] })
+    if (!members.has(person.email)) await addMember(auth, { organization: workspace.slug, email: person.email, ...participant })
   }
 
-  // The developer joins too, as the workspace's admin and moderator, so their own account sees the members' names, can
-  // invite, and deletes anyone's messages.
   const accounts = await allUsers(auth)
-  const developer = accounts[0]!
-  if (!members.has(developer.email)) {
-    await addMember(auth, { organization: workspace.slug, email: developer.email, role: 'admin', appRoles: ['moderator'] })
-  }
-
   const users = new Map(accounts.map((user) => [user.email, user.id]))
   const userId = (person: Person) => users.get(people[person].email)!
 
@@ -57,7 +52,7 @@ export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, toda
         const [row] = await tx<{ id: number }[]>`
           insert into public.messages (organization_id, ${tx(column)}, thread_id, author_id, body, mentions, sent_at)
           values (${organization.id}, ${id}, ${threadId}, ${userId(message.author)}, ${message.body},
-            ${tx.json((message.mentions ?? []).map(userId))}, ${sentAt(message, today)})
+            ${tx.json((message.mentions ?? []).map(userId))}, ${sentAt(message, now)})
           returning id`
         written.set(message.body, row!.id)
       }
