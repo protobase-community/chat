@@ -1,8 +1,9 @@
 import { loadProjectAuth } from '@protobase/cli/auth'
-import { createOrganization, createUser, type AdminAuth } from '@protobase/server'
+import { addMember, createOrganization, createUser, removeMember, setMemberRoles, type AdminAuth } from '@protobase/server'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seedDemoWorkspace } from '../seed/demo-workspace'
+import { joinDeveloper } from '../seed/developer-member'
 import { resetDemoWorkspace } from '../seed/reset-demo-workspace'
 import { root, throwawayDatabase } from './chat-server'
 
@@ -21,6 +22,7 @@ beforeAll(async () => {
   auth = await loadProjectAuth(root)
   await createUser(auth, { email: 'dev@example.com', role: 'admin' })
   await seedDemoWorkspace(auth, sql, today)
+  await joinDeveloper(auth)
 }, 120_000)
 
 afterAll(async () => {
@@ -52,11 +54,14 @@ const demoState = async () => {
       left join public.channels c on c.id = m.channel_id
       left join public.messages thread on thread.id = m.thread_id
     where m.organization_id = ${organization} order by m.sent_at, m.body`
+  const members = await sql`
+    select u.email, m.role, m.app_roles from auth.member m join auth."user" u on u.id = m.user_id
+    where m.organization_id = ${organization} order by u.email`
   const [others] = await sql`
     select (select count(*)::int from public.reactions where organization_id = ${organization}) as reactions,
       (select count(*)::int from public.read_positions where organization_id = ${organization}) as read_positions,
       (select count(*)::int from public.attachments where organization_id = ${organization}) as attachments`
-  return { channels, directMessages, messages, others }
+  return { channels, directMessages, messages, members, others }
 }
 
 /** Every chat row of another workspace, ids included. */
@@ -68,14 +73,16 @@ const workspaceRows = async (organization: string) => ({
 })
 
 describe('the demo reset', () => {
-  let seeded: Awaited<ReturnType<typeof demoState>>
+  let seeded: Omit<Awaited<ReturnType<typeof demoState>>, 'members'> & { members: unknown[] }
   let southwind: string
   let southwindRows: Awaited<ReturnType<typeof workspaceRows>>
   const taken: string[][] = []
   const reset = () => resetDemoWorkspace(auth, sql, today, async (files) => void taken.push(files))
 
   beforeAll(async () => {
-    seeded = await demoState()
+    // The seed's own state, which the local seed's developer is no part of.
+    const state = await demoState()
+    seeded = { ...state, members: state.members.filter((member) => member.email !== 'dev@example.com') }
 
     // Another workspace, with its #general, a message, a reaction and a read position of its own.
     await createUser(auth, { email: 'cara@example.com', name: 'Cara Lindqvist', password: 'a-long-password-1' })
@@ -118,6 +125,12 @@ describe('the demo reset', () => {
       await tx`
         insert into public.read_positions (organization_id, user_id, channel_id, last_read_id) values (${demo}, ${maya}, ${channel!.id}, ${message!.id})`
     })
+    // A visitor invited someone, made Sam the owner and removed Maya, so Sam is the only owner; the developer's own
+    // account joined as the local seed adds it.
+    await createUser(auth, { email: 'guest@example.com', name: 'A visitor’s guest', password: 'a-long-password-2' })
+    await addMember(auth, { organization: 'demo', email: 'guest@example.com', appRoles: ['participant'] })
+    await setMemberRoles(auth, { organization: 'demo', email: 'sam@example.com', role: 'owner' })
+    await removeMember(auth, { organization: 'demo', email: 'maya@example.com' })
     expect(await demoState()).not.toEqual(seeded)
   }, 60_000)
 
@@ -125,6 +138,14 @@ describe('the demo reset', () => {
     expect(await reset()).toEqual([])
     expect(await demoState()).toEqual(seeded)
     expect(seeded.others).toEqual({ reactions: 0, read_positions: 0, attachments: 0 })
+  })
+
+  it('leaves only the seed’s people in the workspace, with the seed’s roles', async () => {
+    expect((await demoState()).members).toEqual([
+      { email: 'lena@example.com', role: 'member', app_roles: ['participant'] },
+      { email: 'maya@example.com', role: 'owner', app_roles: ['participant', 'moderator'] },
+      { email: 'sam@example.com', role: 'member', app_roles: ['participant'] },
+    ])
   })
 
   it('hands over the visitor’s file for deletion', () => {

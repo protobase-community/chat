@@ -3,6 +3,7 @@ import { createUser } from '@protobase/server'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seedDemoWorkspace } from '../seed/demo-workspace'
+import { joinDeveloper } from '../seed/developer-member'
 import { messages, people } from '../seed/demo-data'
 import { root, throwawayDatabase } from './chat-server'
 
@@ -41,11 +42,13 @@ describe('the demo seed', () => {
     await createUser(auth, { email: 'dev@example.com', role: 'admin' })
     const created = await seedDemoWorkspace(auth, sql, new Date())
     expect(created.map((person) => person.email)).toEqual(Object.values(people).map((person) => person.email))
+    await joinDeveloper(auth)
     const first = await counts()
     // The demo workspace, beside the default organization the config names, which has no members.
     expect(first).toEqual({ users: 4, workspaces: ['demo', 'main'], members: 4, channels: 3, direct_messages: 1, messages: messages.length })
 
     expect(await seedDemoWorkspace(auth, sql, new Date())).toEqual([])
+    await joinDeveloper(auth)
     expect(await counts()).toEqual(first)
   })
 
