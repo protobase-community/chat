@@ -57,7 +57,7 @@ export const messages = resource('messages')
     update: roles.can('messages.update').and(mine),
     delete: roles.can('messages.delete'),
   })
-  // messages.notifying, a new message that may tell someone, which config/messages/notify.ts tells the people it mentions
-  // or writes to of; the rest, most channel messages, queue no job for it.
+  // messages.notifying, a new message that may tell someone, which config/messages/notify.ts tells the people it mentions,
+  // writes to or, as a reply, answers in their thread of; the rest, most channel messages, queue no job for it.
   .events((e) => [e.created(), e.created('notifying', { match: ({ after }) => after != null && mayTellAnyone(after) })])
   .live()

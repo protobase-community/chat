@@ -42,20 +42,41 @@ const readersAmong = async (db: Db, organizationId: string, people: string[]) =>
 }
 
 /**
- * Tells the people a new message mentions, and in a direct message its other members, in their bell and as push, of a
- * reply in a thread as of any other message: never its author, and only those who may read it, since the notification
- * shows its start.
+ * The people who wrote in the thread of the message `threadId` before the reply `replyId`, its first message or an
+ * earlier reply, each once, as the reply came: its job may run after later replies. One query, by the primary key and
+ * the thread's index.
+ */
+const threadWritersOf = async (db: Db, threadId: number, replyId: number) => {
+  const rows = await db
+    .selectFrom('public.messages')
+    .select('author_id')
+    .distinct()
+    .where((eb) => eb.or([eb('id', '=', threadId), eb('thread_id', '=', threadId)]))
+    .where('id', '<', replyId)
+    .execute()
+  return rows.map((row) => String(row.author_id))
+}
+
+/**
+ * Tells the people a new message mentions, and in a direct message its other members, in their bell and as push; of a
+ * reply in a channel's thread also the others who wrote in that thread. Never its author, each person once, and only
+ * those who may read it, since the notification shows its start.
  */
 export const notifyOfMessages = subscription('notifyOfMessages', {
   events: ['messages.notifying'],
   run: async ({ data }, { db }) => {
     const message = data.after!
     const conversation = await conversationOf(db, message)
-    const organizationId = String(message.organization_id)
-    const recipients = await readersAmong(db, organizationId, toldOf({ author_id: String(message.author_id), mentions: ids(message.mentions) }, conversation))
-    if (recipients.length === 0) return
+    const threadId = message.thread_id == null ? null : Number(message.thread_id)
+    const threadWriters = threadId != null && conversation.kind === 'channel' ? await threadWritersOf(db, threadId, Number(message.id)) : []
+    const groups = toldOf({ author_id: String(message.author_id), mentions: ids(message.mentions) }, conversation, threadWriters)
+    const readers = new Set(await readersAmong(db, String(message.organization_id), groups.flatMap((group) => group.userIds)))
+    const told = groups.map((group) => ({ ...group, userIds: group.userIds.filter((id) => readers.has(id)) })).filter((group) => group.userIds.length > 0)
+    if (told.length === 0) return
     const author = await db.selectFrom('auth.user').select('name').where('id', '=', String(message.author_id)).executeTakeFirstOrThrow()
-    const notification = notificationOf({ sender: author.name, body: message.body == null ? null : String(message.body), reply: message.thread_id != null }, conversation, appOrigin())
-    await sendNotification(db, { userIds: recipients, inbox: true }, notification)
+    const toldMessage = { sender: author.name, body: message.body == null ? null : String(message.body), threadId }
+    for (const group of told) {
+      await sendNotification(db, { userIds: group.userIds, inbox: true }, notificationOf(toldMessage, conversation, group.reason, appOrigin()))
+    }
   },
 })

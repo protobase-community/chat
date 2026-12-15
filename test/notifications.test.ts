@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
 
-// Notifications of mentions and direct messages as the running app sends them, against Postgres: a new message tells
-// the people it mentions and a direct message's other members, in their bell, never its author and only those who may
-// read it. Ana, Ben and Dan share Northwind; Dan is not in Ana and Ben's private channel; Cara is in Southwind.
+// Notifications of mentions, direct messages and replies as the running app sends them, against Postgres: a new message
+// tells the people it mentions, a direct message's other members and, of a reply, those who wrote in its thread, in
+// their bell, never its author and only those who may read it. Ana, Ben and Dan share Northwind; Dan is not in Ana and Ben's private channel; Cara is in Southwind.
 
 type Headers = Record<string, string>
 type Who = 'ana' | 'ben' | 'cara' | 'dan'
@@ -97,7 +97,7 @@ describe('a mention', () => {
     const thread = await say('ben', { channel_id: general.id }, 'Who has the keys?')
     const body = 'I think @Dan Mwangi has them'
     await say('ana', { channel_id: general.id, thread_id: thread.id }, body, [ids.dan])
-    expect(await arrived('dan', body)).toMatchObject({ title: 'Ana Silva mentioned you in a thread in #general', url: `${chat.url}/channels/${general.id}` })
+    expect(await arrived('dan', body)).toMatchObject({ title: 'Ana Silva mentioned you in a thread in #general', url: `${chat.url}/channels/${general.id}?thread=${thread.id}` })
   }, waits)
 
   it('of someone of another workspace tells no one', async () => {
@@ -106,6 +106,21 @@ describe('a mention', () => {
     await say('ana', { channel_id: general.id }, 'Hello, @Ben Adeyemi', [ids.ben])
     await arrived('ben', 'Hello, @Ben Adeyemi')
     expect(await inbox('cara')).toEqual([])
+  }, waits)
+})
+
+describe('a reply in a thread', () => {
+  it('tells the people who wrote in it, opening the thread, and not those who only read the channel', async () => {
+    const thread = await say('ben', { channel_id: general.id }, 'Release on Friday?')
+    await say('dan', { channel_id: general.id, thread_id: thread.id }, 'Fine by me')
+    const body = 'Friday it is'
+    await say('ana', { channel_id: general.id, thread_id: thread.id }, body)
+    for (const who of ['ben', 'dan'] as const) {
+      expect(await arrived(who, body)).toMatchObject({ title: 'Ana Silva replied in a thread in #general', url: `${chat.url}/channels/${general.id}?thread=${thread.id}` })
+    }
+    expect(await told('ben', 'Fine by me', body)).toBe(true)
+    await say('ben', { channel_id: general.id }, 'Thanks, @Ana Silva', [ids.ana])
+    expect(await told('ana', 'Fine by me', 'Thanks, @Ana Silva')).toBe(false)
   }, waits)
 })
 
