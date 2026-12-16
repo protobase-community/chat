@@ -1,6 +1,6 @@
 import { f, resource, where, type AccessContext } from '@protobase/schema'
 import { roles } from '../roles'
-import { mayTellAnyone } from './told-of'
+import { groupKeys, mentionGroups } from './mention-groups'
 
 /** The most people one message mentions, as the comments' mentions allow. */
 export const maxMentions = 20
@@ -35,6 +35,8 @@ export const messages = resource('messages')
     // The user ids of the people the message mentions, as the composer gives them: a JSON array, `[]` for none, as a
     // message from the create form, which has no input for them, has.
     mentions: f.json().default([]).filterable(),
+    // The keys of the groups the message mentions, such as `["here"]`, as the box gives them (config/messages/mention-groups.ts).
+    mentioned_groups: f.json().default([]),
     sent_at: f.timestamp().readOnly().sortable().dbDefault(),
     // When its author last changed its body or mentions, set by the database; null for a message never edited.
     edited_at: f.timestamp().readOnly().optional(),
@@ -53,11 +55,14 @@ export const messages = resource('messages')
   .parent((r) => r.direct_message_id, 'read')
   .validate((message) => ((message.channel_id == null) === (message.direct_message_id == null) ? [{ field: 'channel_id', message: 'Post a message into a channel or a direct message, one of them' }] : undefined))
   .validate((message) => (mentionIds(message.mentions) ? undefined : [{ field: 'mentions', message: `Mention at most ${maxMentions} people, by their user ids` }]))
+  .validate((message) =>
+    groupKeys(message.mentioned_groups) ? undefined : [{ field: 'mentioned_groups', message: `Mention only the groups ${mentionGroups.map((group) => `@${group.key}`).join(' and ')}, each once` }],
+  )
   .access({
     update: roles.can('messages.update').and(mine),
     delete: roles.can('messages.delete'),
   })
-  // messages.notifying, a new message that may tell someone, which config/messages/notify.ts tells the people it mentions,
-  // writes to or, as a reply, answers in their thread of; the rest, most channel messages, queue no job for it.
-  .events((e) => [e.created(), e.created('notifying', { match: ({ after }) => after != null && mayTellAnyone(after) })])
+  // A new message, which config/messages/notify.ts tells people of as their notification settings ask: any message may
+  // tell someone, as a reader may ask to hear of every message of a channel.
+  .events((e) => [e.created()])
   .live()

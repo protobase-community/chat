@@ -100,6 +100,8 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 | "typing…" beside a conversation in the sidebar while someone writes in it, wherever the reader is | This version |
 | Opening a conversation on a "New messages" line above the first unread message | This version |
 | Notifications of mentions and direct messages in the bell and as browser push, opening the conversation | This version |
+| A bell in each conversation's header, a sheet at mobile width, where each reader picks how it notifies them: all new messages, mentions and direct messages, or nothing, and mutes it; a muted conversation shows dimmed in the sidebar | This version |
+| `@channel` and `@here` in a channel's message box, listed above the members, which notify everyone in the channel or those of them online | This version |
 | Editing and deleting one's own messages, "(edited)" under a changed one, both reaching others live | This version |
 | Reacting with an emoji of a small set: each reaction's count under the message, who reacted on hover, one's own highlighted, live | This version |
 | Files in messages, with or without text, picked with 📎, pasted, such as a screenshot, or dropped on the message box: images shown as previews, any other file as its name and size to download, at most 10 of up to 20 MB each | This version |
@@ -131,10 +133,6 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 <gap>Old messages of someone who has left the workspace cannot show their name because Protobase's lookup of former members is not implemented.</gap>
 
 <gap>Phones cannot get push from the chat's own Android and iOS app because Protobase's push to them is not implemented.</gap> A browser gets it, and on iPhone the chat added to the Home Screen.
-
-<gap>A conversation cannot be muted, nor a person's notifications paused, because notification settings are not implemented.</gap>
-
-<gap>A message cannot notify a whole channel with @channel or @here because mentions of everyone in a conversation are not implemented.</gap>
 
 <gap>Making someone a workspace admin cannot make them a moderator because app roles that follow the workspace role are not implemented.</gap> An owner gives them the Moderator role on the Members page.
 
@@ -345,9 +343,14 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   push to the browsers they turn it on in through Web Push, with the tables `protobase migration` wrote
   (`db/migrations/014_notifications.sql`). Messages declare `.events((e) => [e.created()])`, and the subscription
   `notifyOfMessages` (`config/messages/notify.ts`, exported from `config/index.ts`) runs on the server for each
-  `messages.created`, whoever wrote it, a reply in a thread too: it tells the people the message mentions and a direct
-  message's other members (`told-of.ts`), never its author, of a private channel or direct message only its members, and of those only the
-  workspace's members whose roles read messages, since a notification shows the message's start. It sends with
+  `messages.created`, whoever wrote it, a reply in a thread too: it tells the people the message mentions, those
+  `@channel` and `@here` reach, a direct message's other members, of a reply the others who wrote in its thread, and
+  those who asked for every message (`told-of.ts`), never its author, of a private channel or direct message only its
+  members, and of those only the workspace's members whose roles read messages, since a notification shows the
+  message's start. Each reader's notification setting of the conversation decides what reaches them: the conversation
+  page's `notifications` keeps it in `notification_settings` (`config/notification_settings/`), set from the bell in
+  its header, and its `mentionGroups` keeps the groups a message mentions in `mentioned_groups`
+  (`config/messages/mention-groups.ts`). `@here` reaches those the relay reports online. It sends with
   `sendNotification(db, { userIds, inbox: true }, ...)`, a background job, a notification that names the sender, the
   channel or a direct message, whether in a thread, and the message's start, and links to the conversation's record page on `PROTOBASE_URL`
   (`notification.ts`). The demo seed turns change capture off while it writes, so its past messages notify nobody.

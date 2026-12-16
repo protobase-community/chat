@@ -6,8 +6,8 @@ import { resetDemoMembers } from './demo-members'
 import { seedDemoWorkspace } from './demo-workspace'
 
 /**
- * Returns the demo workspace to the seed's state: every message, thread, reaction, file, read position, channel and
- * direct message in it goes, visitors' and the seed's alike, and the seed writes its own again, as of `now`, in the
+ * Returns the demo workspace to the seed's state: every message, thread, reaction, file, read position, notification setting,
+ * channel and direct message in it goes, visitors' and the seed's alike, and the seed writes its own again, as of `now`, in the
  * same transaction, so nobody sees the workspace empty. Its members go back to the seed's people, with the seed's roles:
  * anyone else leaves it, the developer's own account too. Other workspaces and every account stay as they are.
  * `deleteFiles` gets the stored files of the attachments it took, once that has committed:
@@ -21,6 +21,7 @@ export const resetDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, now
   const created = await seedDemoWorkspace(auth, sql, now, async (tx, organizationId) => {
     await tx`delete from public.reactions where organization_id = ${organizationId}`
     await tx`delete from public.read_positions where organization_id = ${organizationId}`
+    await tx`delete from public.notification_settings where organization_id = ${organizationId}`
     const taken = await tx<{ file: string }[]>`delete from public.attachments where organization_id = ${organizationId} returning file`
     files = taken.map((row) => row.file)
     // In one statement, so a thread's first message and its replies go together.

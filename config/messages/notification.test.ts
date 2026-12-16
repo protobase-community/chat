@@ -17,6 +17,23 @@ describe('notificationOf', () => {
   })
 })
 
+describe('notificationOf a group mention or a plain message', () => {
+  it('names the group a message mentions', () => {
+    const notification = notificationOf({ sender: 'Maya Jansen', body: 'Deploying now', threadId: null }, launch, 'here', 'https://chat.example.com')
+    expect(notification).toMatchObject({ title: 'Maya Jansen mentioned @here in #launch', url: 'https://chat.example.com/channels/4' })
+  })
+
+  it('names the group a reply mentions, in its thread', () => {
+    const notification = notificationOf({ sender: 'Maya Jansen', body: 'Done', threadId: 12 }, launch, 'channel', 'https://chat.example.com')
+    expect(notification).toMatchObject({ title: 'Maya Jansen mentioned @channel in a thread in #launch', url: 'https://chat.example.com/channels/4?thread=12' })
+  })
+
+  it('says who wrote in the channel to someone who hears of every message', () => {
+    const notification = notificationOf({ sender: 'Maya Jansen', body: 'Morning', threadId: null }, launch, 'message', 'https://chat.example.com')
+    expect(notification).toMatchObject({ title: 'Maya Jansen wrote in #launch', url: 'https://chat.example.com/channels/4' })
+  })
+})
+
 describe('notificationOf a reply in a thread', () => {
   it('says a mention is in a thread of the channel, and opens the thread', () => {
     const notification = notificationOf({ sender: 'Maya Jansen', body: 'Done, @Sam Okafor', threadId: 12 }, launch, 'mention', 'https://chat.example.com')

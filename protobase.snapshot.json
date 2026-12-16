@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.153.4",
+  "protobaseVersion": "0.153.6",
   "endsAt": {
-    "id": "a0b25ba1-fc88-4a92-a049-b6105be69f70",
+    "id": "e45ffd89-81ef-4b7c-b175-c1881e811150",
     "after": "67f02d0c-3cea-4a63-b99f-0e587465b80b"
   },
-  "modelHash": "5187fb3c56a4662ef5238998b209189fac22b30824336be3e39c89b628ce4e27",
+  "modelHash": "c10d7c9120b5cb0184ea19844edf578a9f54bc877ae3a7b7755deda88fd9bba4",
   "model": {
     "auth": {
       "schema": "auth",
@@ -337,7 +337,7 @@
             },
             "messages": {
               "version": 1,
-              "digest": "fc08b2de1a1a1d18",
+              "digest": "30af5da8165636a2",
               "table": {
                 "name": "messages"
               }

@@ -60,6 +60,7 @@ const demoState = async () => {
   const [others] = await sql`
     select (select count(*)::int from public.reactions where organization_id = ${organization}) as reactions,
       (select count(*)::int from public.read_positions where organization_id = ${organization}) as read_positions,
+      (select count(*)::int from public.notification_settings where organization_id = ${organization}) as notification_settings,
       (select count(*)::int from public.attachments where organization_id = ${organization}) as attachments`
   return { channels, directMessages, messages, members, others }
 }
@@ -101,8 +102,8 @@ describe('the demo reset', () => {
     })
     southwindRows = await workspaceRows(southwind)
 
-    // A visitor signed in as Maya: a channel and a message of their own, a file, a reply, a reaction, an edit and a read
-    // position in the demo workspace.
+    // A visitor signed in as Maya: a channel and a message of their own, a file, a reply, a reaction, an edit, a read
+    // position and a notification setting in the demo workspace.
     const demo = await organizationId('demo')
     const maya = await userId('maya@example.com')
     await sql.begin(async (tx) => {
@@ -124,6 +125,8 @@ describe('the demo reset', () => {
       await tx`update public.channels set topic = 'Renamed by a visitor' where id = ${general!.id}`
       await tx`
         insert into public.read_positions (organization_id, user_id, channel_id, last_read_id) values (${demo}, ${maya}, ${channel!.id}, ${message!.id})`
+      await tx`
+        insert into public.notification_settings (organization_id, user_id, channel_id, level, muted) values (${demo}, ${maya}, ${general!.id}, 'all', true)`
     })
     // A visitor invited someone, made Sam the owner and removed Maya, so Sam is the only owner; the developer's own
     // account joined as the local seed adds it.
@@ -134,10 +137,10 @@ describe('the demo reset', () => {
     expect(await demoState()).not.toEqual(seeded)
   }, 60_000)
 
-  it('takes a visitor’s message, channel, reaction, file and read position, and puts the seed’s conversation back', async () => {
+  it('takes a visitor’s message, channel, reaction, file, read position and notification setting, and puts the seed’s conversation back', async () => {
     expect(await reset()).toEqual([])
     expect(await demoState()).toEqual(seeded)
-    expect(seeded.others).toEqual({ reactions: 0, read_positions: 0, attachments: 0 })
+    expect(seeded.others).toEqual({ reactions: 0, read_positions: 0, notification_settings: 0, attachments: 0 })
   })
 
   it('leaves only the seed’s people in the workspace, with the seed’s roles', async () => {
