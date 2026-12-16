@@ -34,7 +34,7 @@ export const throwawayDatabase = async () => {
   url.pathname = `/${name}`
   const databaseUrl = url.toString()
 
-  const migrate = spawnSync(protobase, ['run', 'db/migrate.ts'], { cwd: root, env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' })
+  const migrate = spawnSync(protobase, ['migrate'], { cwd: root, env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' })
   if (migrate.status !== 0) throw new Error(`db:migrate failed:\n${migrate.stderr}`)
 
   const drop = async () => {
