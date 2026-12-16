@@ -33,8 +33,11 @@ export type ToldMessage = { sender: string; body: string | null; threadId: numbe
 const titleOf = (message: ToldMessage, conversation: Conversation, reason: Reason) => {
   const reply = message.threadId != null
   if (conversation.kind === 'direct_message') return reply ? `${message.sender} replied in a thread of your direct message` : `${message.sender} sent you a direct message`
+  const place = `${reply ? 'a thread in ' : ''}#${conversation.name}`
   if (reason === 'thread') return `${message.sender} replied in a thread in #${conversation.name}`
-  return `${message.sender} mentioned you in ${reply ? 'a thread in ' : ''}#${conversation.name}`
+  if (reason === 'message') return `${message.sender} wrote in #${conversation.name}`
+  if (reason === 'channel' || reason === 'here') return `${message.sender} mentioned @${reason} in ${place}`
+  return `${message.sender} mentioned you in ${place}`
 }
 
 /**

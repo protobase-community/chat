@@ -4,8 +4,9 @@ import { startChat, throwawayDatabase } from './chat-server'
 import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
 
 // Notifications of mentions, direct messages and replies as the running app sends them, against Postgres: a new message
-// tells the people it mentions, a direct message's other members and, of a reply, those who wrote in its thread, in
-// their bell, never its author and only those who may read it. Ana, Ben and Dan share Northwind; Dan is not in Ana and Ben's private channel; Cara is in Southwind.
+// tells the people it mentions, `@channel` and `@here` reach, a direct message's other members, of a reply those who
+// wrote in its thread, and those who asked for every message, in their bell, never its author, only those who may read
+// it and as each reader's notification setting of the conversation lets them hear. Ana, Ben and Dan share Northwind; Dan is not in Ana and Ben's private channel; Cara is in Southwind.
 
 type Headers = Record<string, string>
 type Who = 'ana' | 'ben' | 'cara' | 'dan'
@@ -151,17 +152,70 @@ describe('do not disturb', () => {
   }, waits)
 })
 
-describe('a channel message that mentions nobody', () => {
-  it('queues no notification job, as one that mentions someone does', async () => {
-    await say('ana', { channel_id: general.id }, 'Morning, all')
-    await say('ana', { channel_id: general.id }, 'Morning, @Ben Adeyemi', [ids.ben])
-    await arrived('ben', 'Morning, @Ben Adeyemi')
+describe('a notification setting', () => {
+  /** A new public channel of Northwind, so a setting of it stays with the test. */
+  const channel = (name: string) => start('ana', '/channels', { name, kind: 'public' })
+  const set = (who: Who, place: Record<string, number>, setting: { level?: string; muted?: boolean }) => start(who, '/notification_settings', { ...place, ...setting })
+
+  it('at all messages tells of a message that mentions nobody, and the others hear nothing of it', async () => {
+    const news = await channel('news')
+    await set('ben', { channel_id: news.id }, { level: 'all' })
+    await say('ana', { channel_id: news.id }, 'Morning, all')
+    expect(await arrived('ben', 'Morning, all')).toMatchObject({ title: 'Ana Silva wrote in #news', url: `${chat.url}/channels/${news.id}` })
+    await say('ana', { channel_id: general.id }, 'And morning, @Dan Mwangi', [ids.dan])
+    expect(await told('dan', 'Morning, all', 'And morning, @Dan Mwangi')).toBe(false)
+  }, waits)
+
+  it('muted tells of no mention there, and mentions elsewhere still arrive', async () => {
+    const noisy = await channel('noisy')
+    await set('dan', { channel_id: noisy.id }, { muted: true })
+    await say('ana', { channel_id: noisy.id }, 'Look, @Dan Mwangi', [ids.dan])
+    await say('ana', { channel_id: general.id }, 'Over here, @Dan Mwangi', [ids.dan])
+    expect(await told('dan', 'Look, @Dan Mwangi', 'Over here, @Dan Mwangi')).toBe(false)
+  }, waits)
+
+  it('at nothing tells of no direct message', async () => {
+    const between = await start('ben', '/direct_messages', { member_ids: [ids.dan] })
+    await set('dan', { direct_message_id: between.id }, { level: 'nothing' })
+    await say('ben', { direct_message_id: between.id }, 'Got a minute?')
+    await say('ana', { channel_id: general.id }, 'Ping again, @Dan Mwangi', [ids.dan])
+    expect(await told('dan', 'Got a minute?', 'Ping again, @Dan Mwangi')).toBe(false)
+  }, waits)
+
+  it('is the reader’s own: another person neither reads nor changes it', async () => {
+    const own = await channel('own')
+    const setting = await set('ben', { channel_id: own.id }, { level: 'all' })
+    expect((await api(`/notification_settings/${setting.id}`, people.dan)).status).toBe(404)
+    const change = await api(`/notification_settings/${setting.id}`, people.dan, { method: 'PATCH', body: JSON.stringify({ level: 'nothing' }) })
+    expect(change.status).toBe(404)
+  }, waits)
+})
+
+describe('a group mention', () => {
+  it('@channel tells everyone who reads the channel, naming the group', async () => {
+    const body = 'Release notes are out, @channel'
+    await start('ana', '/messages', { channel_id: general.id, body, mentions: [], mentioned_groups: ['channel'] })
+    for (const who of ['ben', 'dan'] as const) {
+      expect(await arrived(who, body)).toMatchObject({ title: 'Ana Silva mentioned @channel in #general', url: `${chat.url}/channels/${general.id}` })
+    }
+    // Both were told by the one job, so Cara's turn, in another workspace, has passed.
+    expect(await inbox('cara')).toEqual([])
+  }, waits)
+
+  it('@here tells only those online', async () => {
     const sql = postgres(database.databaseUrl, { max: 1, onnotice: () => {} })
-    const bodies = await sql<{ body: string }[]>`
-      select data #>> '{event,data,after,body}' as body from jobs.job
-      where name like 'webhooks.deliver%' and data ->> 'subscription' = 'notifyOfMessages'`
+    await sql`insert into public.presences (user_id, status, since) values (${ids.ben}, 'online', now()), (${ids.dan}, 'offline', now())
+      on conflict (user_id) do update set status = excluded.status, since = excluded.since`
     await sql.end()
-    expect(bodies.map((row) => row.body)).toContain('Morning, @Ben Adeyemi')
-    expect(bodies.map((row) => row.body)).not.toContain('Morning, all')
+    const body = 'Anyone around for a quick call? @here'
+    await start('ana', '/messages', { channel_id: general.id, body, mentions: [], mentioned_groups: ['here'] })
+    expect(await arrived('ben', body)).toMatchObject({ title: 'Ana Silva mentioned @here in #general' })
+    await say('ana', { channel_id: general.id }, 'Never mind, @Dan Mwangi', [ids.dan])
+    expect(await told('dan', body, 'Never mind, @Dan Mwangi')).toBe(false)
+  }, waits)
+
+  it('of an unknown group is refused', async () => {
+    const answer = await api('/messages', people.ana, { method: 'POST', body: JSON.stringify({ channel_id: general.id, body: 'Hi @everyone', mentions: [], mentioned_groups: ['everyone'] }) })
+    expect(answer.status).toBe(400)
   }, waits)
 })

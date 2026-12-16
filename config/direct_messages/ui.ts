@@ -9,7 +9,7 @@ import type { directMessages } from './data'
  * opens the one they have; its page is its chat, filling the area, which links to its standard page with its people. One
  * with unread messages shows bold, with their count, and one someone types in says so, both live over the realtime
  * relay; a one-to-one one shows its other person's presence and status beside its title, a group's in its tooltip (the
- * `directMessages` marks).
+ * `directMessages` marks). The bell in its header sets how it notifies the reader, and one they muted shows dimmed.
  */
 export const directMessagesView = view<typeof directMessages>('direct_messages')
   .names({ singular: 'Message', plural: 'Direct messages' })
@@ -26,6 +26,7 @@ export const directMessagesView = view<typeof directMessages>('direct_messages')
       field: 'direct_message_id',
       members: 'member_ids',
       readPosition: { resource: 'read_positions', field: 'direct_message_id', message: 'last_read_id' },
+      notifications: { resource: 'notification_settings', field: 'direct_message_id', level: 'level', muted: 'muted' },
       call: callFunctions.direct_messages,
       placeholder: 'Write a message',
       empty: 'This is the start of your conversation.',

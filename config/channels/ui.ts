@@ -1,6 +1,7 @@
 import { l, view } from '@protobase/schema'
 import { callFunctions } from '../conversations/call-address'
 import { messagesConversation } from '../messages/conversation'
+import { mentionGroups } from '../messages/mention-groups'
 import type { channels } from './data'
 
 /**
@@ -8,8 +9,9 @@ import type { channels } from './data'
  * starts one with a name, an optional topic and whether it is private, with its members. A channel's page is its chat,
  * filling the area; the chat links to its standard page, read rather than a form, with its topic, who reads it, a private
  * channel's members and Edit for its name, topic and members. One with messages the reader has not read shows bold, with
- * their count, and one someone types in says so, both live over the realtime relay. `/` opens the workspace's #general,
- * marked `is_default`.
+ * their count, and one someone types in says so, both live over the realtime relay. The bell in a channel's header sets
+ * how it notifies the reader, and one they muted shows dimmed. `@channel` and `@here` in its box tell everyone in it, or
+ * those online. `/` opens the workspace's #general, marked `is_default`.
  */
 export const channelsView = view<typeof channels>('channels')
   .names({ singular: 'Channel', plural: 'Channels' })
@@ -30,7 +32,9 @@ export const channelsView = view<typeof channels>('channels')
       ...messagesConversation,
       field: 'channel_id',
       subtitle: 'topic',
+      mentionGroups: { field: 'mentioned_groups', groups: [...mentionGroups] },
       readPosition: { resource: 'read_positions', field: 'channel_id', message: 'last_read_id' },
+      notifications: { resource: 'notification_settings', field: 'channel_id', level: 'level', muted: 'muted' },
       call: callFunctions.channels,
       placeholder: 'Message #{{name}}',
       empty: 'This is the start of #{{name}}.',
