@@ -6,8 +6,9 @@ export default defineConfig({
   name: 'Chat',
   auth: {
     // `admin` is the superuser, in every workspace; `participant` is held per workspace, given with each invitation, and
-    // `moderator` too, which a workspace's creator holds and gives to its admins: it deletes anyone's messages there.
-    roles: { admin: 'Superuser', participant: 'Participant', moderator: 'Moderator' },
+    // `moderator` too, which a workspace's creator holds and gives to its admins: it deletes anyone's messages there, and
+    // gives `participant` without holding it, so an admin who is only a moderator invites people who read and write.
+    roles: { admin: 'Superuser', participant: 'Participant', moderator: { label: 'Moderator', grants: ['participant'] } },
     // A workspace is an organization: people join one by invitation and see only its channels and messages. Someone in
     // none names their first on one screen, then lands in its #general (the Channels entry's start record). `default`
     // stands in for every workspace only if organizations are ever turned off; nobody is its member.
