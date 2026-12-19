@@ -7,11 +7,16 @@ import { directMessagesView } from './direct_messages/ui'
 import { messages } from './messages/data'
 import { messagesView } from './messages/ui'
 
+// A view sees the resource's reader fields among its fields, as the server gives them to it: the direct messages' marks
+// read two (direct_messages/data.ts).
+const direct = directMessages.toModel()
+const directAsViewed = { ...direct, fields: { ...direct.fields, ...direct.readers } }
+
 // A conversation page opens its call at the API function its `call` names, which a missing file would answer with 404.
 describe('a conversation record page', () => {
   it.each([
     ['channels', channelsView.toModel(channels.toModel()).record, 'channel_id'],
-    ['direct messages', directMessagesView.toModel(directMessages.toModel()).record, 'direct_message_id'],
+    ['direct messages', directMessagesView.toModel(directAsViewed).record, 'direct_message_id'],
   ])('of %s is the conversation of its messages, with a call function the app serves', (_, record, field) => {
     const conversation = record && 'conversation' in record ? record.conversation : undefined
     expect(conversation).toMatchObject({ resource: 'messages', field })

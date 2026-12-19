@@ -1,6 +1,7 @@
 import { f, resource } from '@protobase/schema'
 import { holdsMe, maxMembers, memberIds } from '../conversations/members'
 import { roles } from '../roles'
+import { otherMember, othersLabel } from './others'
 
 /**
  * public.direct_messages: a conversation between two or more people of a workspace, which only they read. Its starter
@@ -19,6 +20,10 @@ export const directMessages = resource('direct_messages')
     author_id: f.text().readOnly(),
     created_at: f.timestamp().readOnly().filterable().sortable().dbDefault(),
   })
+  // Worked out for each reader, for the sidebar's marks (ui.ts): the one other person of a one-to-one conversation, and a
+  // group's other people with their presence and status in words.
+  .reader('other_member', { field: f.text(), reads: (r) => [r.member_ids], compute: otherMember })
+  .reader('others_label', { field: f.text(), reads: (r) => [r.member_ids], compute: othersLabel })
   .primaryKey((r) => r.id)
   .tenant((r) => r.organization_id)
   .author((r) => r.author_id)
