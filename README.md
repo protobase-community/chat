@@ -286,13 +286,15 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   connected. Protobase keeps it in the chat's `presences` (`config/presences/data.ts`, `db/migrations/037_presences.sql`),
   one record per person that only the relay writes, and tells everyone who shares a channel with them of each change;
   each person reads their own record alone. Protobase draws the dot beside each member's status on the Members page and
-  in a direct message's header. In the sidebar, the `directMessages` marks hook (`use-direct-message-marks.ts`) names
-  a one-to-one direct message's other person, so the row shows their dot, busy or do not disturb mark and, on hover,
-  status text; a group's row says its people's in its tooltip.
+  in a direct message's header. In the sidebar, the direct messages' marks read two
+  [reader fields](https://docs.protobase.net/reference/data-config/#reader-fields) the server works out for the reader
+  (`config/direct_messages/others.ts`): `other_member`, a one-to-one direct message's other person, so the row shows
+  their dot, busy or do not disturb mark and, on hover, status text, and `others_label`, a group's people with their
+  presence and status, which its row says in its tooltip, as of the sidebar's last read of its direct messages.
 - **Setting a status.** `status: {}` in `protobase.config.ts` turns on Protobase's
   [status](https://docs.protobase.net/reference/status/), with the table `protobase migration` wrote
   (`db/migrations/021_status.sql`): "Set a status" in the profile menu, busy, do not disturb or a text, with when it
-  clears. `useMembers()` gives each member their status, read again every 15 seconds, which Protobase draws beside
+  clears. Protobase reads each member's status again every 15 seconds and draws it beside
   the name, the text in full for one person and on hover for several, and the Members page shows too. A status is the
   server's, so it shows while the person has no page open, and it clears itself at its time.
 - **Do not disturb.** The chat's notifications go through `sendNotification`, which pushes nothing to a person on do

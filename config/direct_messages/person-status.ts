@@ -1,4 +1,4 @@
-import { heldStatus, type PersonStatus } from '@protobase/client'
+import { heldStatus, type PersonStatus } from '@protobase/schema/internal'
 
 /** Where someone stands while they have the chat open: someone offline is told of by saying nothing. */
 export type Activity = 'online' | 'away'
