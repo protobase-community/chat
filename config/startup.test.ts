@@ -2,6 +2,9 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { loadProjectAuth } from '@protobase/cli/auth'
 import { configExports, createAdmin } from '@protobase/server'
+import { buildAuthenticator } from '@protobase/server/internal'
+import { Kysely, PostgresDialect } from 'kysely'
+import pg from 'pg'
 import * as config from './index'
 
 // Protobase's own check that each example starts, run here against the pinned release through its public API: the
@@ -24,6 +27,7 @@ describe('the app', () => {
 
   it('passes the startup checks with its own sign-in', async () => {
     const auth = await loadProjectAuth(root)
+    const db = new Kysely({ dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: process.env.DATABASE_URL }) }) })
     const { resources, views, pages, userMenu, bottomBars, subscriptions } = configExports(config)
     const build = () =>
       createAdmin({
@@ -33,12 +37,14 @@ describe('the app', () => {
         ...(userMenu && { userMenu }),
         bottomBars,
         subscriptions,
-        db: {} as never,
-        authenticate: () => {
-          throw new Error('No requests in this test')
-        },
+        db,
+        authenticate: buildAuthenticator({}, auth),
         auth,
       })
-    expect(build).not.toThrow()
+    try {
+      expect(build).not.toThrow()
+    } finally {
+      await db.destroy()
+    }
   }, 60_000)
 })

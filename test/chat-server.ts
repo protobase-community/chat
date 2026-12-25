@@ -38,8 +38,14 @@ export const throwawayDatabase = async () => {
   if (migrate.status !== 0) throw new Error(`db:migrate failed:\n${migrate.stderr}`)
 
   const drop = async () => {
-    await admin.unsafe(`drop database if exists ${name} with (force)`)
-    await admin.end()
+    try {
+      // DROP DATABASE WITH (FORCE) refuses active logical replication slots. Wait for any
+      // replication backend left by the test's changes service to release its slot first.
+      await admin`select pg_terminate_backend(active_pid, 5000) from pg_replication_slots where database = ${name} and active_pid is not null`
+      await admin.unsafe(`drop database if exists ${name} with (force)`)
+    } finally {
+      await admin.end()
+    }
   }
   return { databaseUrl, drop }
 }
@@ -54,19 +60,20 @@ export const startChat = async (databaseUrl: string, env: Record<string, string>
     env: { ...process.env, ...env, DATABASE_URL: databaseUrl, PROTOBASE_URL: url },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
   let output = ''
   child.stdout.on('data', (chunk) => (output += chunk))
   child.stderr.on('data', (chunk) => (output += chunk))
 
   const stop = async () => {
-    child.kill('SIGTERM')
-    await new Promise((resolve) => (child.exitCode === null ? child.once('exit', resolve) : resolve(undefined)))
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM')
+    await exited
     rmSync(cacheDir, { recursive: true, force: true })
   }
 
   const deadline = Date.now() + 90_000
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`protobase dev stopped:\n${output}`)
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error(`protobase dev stopped:\n${output}`)
     const status = await fetch(`${url}/api/auth/status`).catch(() => undefined)
     if (status?.ok) return { url, stop }
     await new Promise((resolve) => setTimeout(resolve, 500))

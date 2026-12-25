@@ -47,9 +47,9 @@ export const makeOrganizations = async (databaseUrl: string, appUrl: string) => 
 
   /**
    * Signs `who` in with their password, as the sign-in page does, works in their organization, as its switcher does, and
-   * answers the headers of their API requests.
+   * returns their browser session cookie.
    */
-  const as = async (who: typeof ana) => {
+  const signInToOrganization = async (who: typeof ana) => {
     const signIn = await fetch(`${appUrl}/api/auth/sign-in/email`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: appUrl },
@@ -64,10 +64,15 @@ export const makeOrganizations = async (databaseUrl: string, appUrl: string) => 
       body: JSON.stringify({ organizationId: organization.id }),
     })
     if (!active.ok) throw new Error(`Working in ${organization.slug} as ${who.email} answered ${active.status}`)
+    return cookie
+  }
+
+  const as = async (who: typeof ana) => {
+    const cookie = await signInToOrganization(who)
     const answer = await fetch(`${appUrl}/api/auth/token`, { headers: { cookie, origin: appUrl } })
     if (!answer.ok) throw new Error(`A token for ${who.email} answered ${answer.status}`)
     const { token } = (await answer.json()) as { token: string }
     return { authorization: `Bearer ${token}` }
   }
-  return { ids, general, as }
+  return { ids, general, as, signInToOrganization }
 }

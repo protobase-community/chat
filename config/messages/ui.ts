@@ -9,12 +9,19 @@ import type { messages } from './data'
  */
 export const messagesView = view<typeof messages>('messages')
   .names({ singular: 'Message', plural: 'Messages' })
+  .help('Messages and thread replies in channels and direct messages you can read.')
   .title((r) => r.body)
   .fields((r) => ({
     body: r.body.label('Message'),
     channel_id: r.channel_id.label('Channel'),
     direct_message_id: r.direct_message_id.label('Direct message'),
-    thread_id: r.thread_id.label('In thread'),
+    thread_id: r.thread_id.label('Thread starter').help('ID of the first message in the thread. Empty for a top-level message.'),
+    author_id: r.author_id.label('Author user ID'),
+    author_name: r.author_name.label('Author name'),
+    mentions: r.mentions.label('Mentioned user IDs').help('User IDs of the people tagged in the message.'),
+    mentioned_people: r.mentioned_people.label('Mentioned people').help('The user ID and, when available, the name of each tagged person.'),
+    mentioned_groups: r.mentioned_groups.label('Mentioned groups'),
+    reader_id: r.reader_id.label('Your user ID').help('The signed-in reader’s user ID. Use it to filter personal mentions.'),
     sent_at: r.sent_at.label('Sent'),
   }))
   .list((r) => ({ columns: [r.body, r.channel_id, r.direct_message_id, r.sent_at], sort: [[r.id, 'desc']], search: [r.body] }))

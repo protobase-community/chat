@@ -1,6 +1,7 @@
 import { f, resource, where, type AccessContext } from '@protobase/schema'
 import { roles } from '../roles'
 import { groupKeys, mentionGroups } from './mention-groups'
+import { authorNames, mentionedPeople } from './people'
 
 /** The most people one message mentions, as the comments' mentions allow. */
 export const maxMentions = 20
@@ -37,13 +38,16 @@ export const messages = resource('messages')
     mentions: f.json().default([]).filterable(),
     // The keys of the groups the message mentions, such as `["here"]`, as the box gives them (config/messages/mention-groups.ts).
     mentioned_groups: f.json().default([]),
-    sent_at: f.timestamp().readOnly().sortable().dbDefault(),
+    sent_at: f.timestamp().readOnly().filterable().sortable().dbDefault(),
     // When its author last changed its body or mentions, set by the database; null for a message never edited.
     edited_at: f.timestamp().readOnly().optional(),
     // How many replies its thread has and when the last came, kept by the database; 0 and null for none.
     reply_count: f.integer().readOnly(),
     last_reply_at: f.timestamp().readOnly().optional(),
   })
+  .reader('author_name', { field: f.text(), reads: (r) => [r.author_id], compute: authorNames })
+  .reader('mentioned_people', { field: f.json(), reads: (r) => [r.mentions], compute: mentionedPeople })
+  .reader('reader_id', { field: f.text(), reads: (r) => [r.id], compute: (rows, { caller }) => rows.map(() => caller.id) })
   .primaryKey((r) => r.id)
   // Search finds a message by the words of its body, in the conversations its reader may read.
   .search((r) => [r.body])
