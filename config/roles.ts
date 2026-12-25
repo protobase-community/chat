@@ -1,7 +1,7 @@
 import { defineRoles } from '@protobase/schema'
 
 /** What everyone in an organization does, a moderator too, since a session acts with one role at a time. */
-const participating = ['channels.read', 'channels.create', 'direct_messages.read', 'direct_messages.create', 'messages.read', 'messages.create', 'messages.update', 'reactions.read', 'reactions.create', 'reactions.delete', 'read_positions.read', 'read_positions.create', 'read_positions.update', 'notification_settings.read', 'notification_settings.create', 'notification_settings.update', 'attachments.read', 'attachments.create', 'presences.read'] as const
+const participating = ['channels.read', 'channels.create', 'chat_people.read', 'direct_messages.read', 'direct_messages.create', 'messages.read', 'messages.create', 'messages.update', 'reactions.read', 'reactions.create', 'reactions.delete', 'read_positions.read', 'read_positions.create', 'read_positions.update', 'notification_settings.read', 'notification_settings.create', 'notification_settings.update', 'attachments.read', 'attachments.create', 'presences.read'] as const
 
 /**
  * An organization's participants read and start its channels and direct messages and post in them; the access rules of
@@ -14,7 +14,7 @@ const participating = ['channels.read', 'channels.create', 'direct_messages.read
  * their own messages and files (`.own`, by `.owner()`), and a moderator, an organization's owners and the admins they
  * pick, any they read, never editing them.
  */
-export const roles = defineRoles<'attachments' | 'channels' | 'direct_messages' | 'messages' | 'notification_settings' | 'presences' | 'reactions' | 'read_positions'>({
+export const roles = defineRoles<'attachments' | 'channels' | 'chat_people' | 'direct_messages' | 'messages' | 'notification_settings' | 'presences' | 'reactions' | 'read_positions'>({
   admin: ['*'],
   participant: [...participating, 'messages.delete.own', 'attachments.delete.own'],
   moderator: [...participating, 'messages.delete', 'attachments.delete'],

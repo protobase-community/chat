@@ -1,7 +1,6 @@
 import { f, resource, where, type AccessContext } from '@protobase/schema'
 import { roles } from '../roles'
 import { groupKeys, mentionGroups } from './mention-groups'
-import { authorNames, mentionedPeople } from './people'
 
 /** The most people one message mentions, as the comments' mentions allow. */
 export const maxMentions = 20
@@ -45,8 +44,6 @@ export const messages = resource('messages')
     reply_count: f.integer().readOnly(),
     last_reply_at: f.timestamp().readOnly().optional(),
   })
-  .reader('author_name', { field: f.text(), reads: (r) => [r.author_id], compute: authorNames })
-  .reader('mentioned_people', { field: f.json(), reads: (r) => [r.mentions], compute: mentionedPeople })
   .reader('reader_id', { field: f.text(), reads: (r) => [r.id], compute: (rows, { caller }) => rows.map(() => caller.id) })
   .primaryKey((r) => r.id)
   // Search finds a message by the words of its body, in the conversations its reader may read.

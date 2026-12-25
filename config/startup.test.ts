@@ -5,6 +5,7 @@ import { configExports, createAdmin } from '@protobase/server'
 import { buildAuthenticator } from '@protobase/server/internal'
 import { Kysely, PostgresDialect } from 'kysely'
 import pg from 'pg'
+import appConfig from '../protobase.config'
 import * as config from './index'
 
 // Protobase's own check that each example starts, run here against the pinned release through its public API: the
@@ -40,6 +41,7 @@ describe('the app', () => {
         db,
         authenticate: buildAuthenticator({}, auth),
         auth,
+        options: { mcp: appConfig.mcpEndpoint, maxBatchOperations: appConfig.maxBatchOperations },
       })
     try {
       expect(build).not.toThrow()

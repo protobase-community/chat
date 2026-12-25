@@ -180,7 +180,7 @@ The client uses your access in the organization you connected. It can read the c
 you can see, and find messages that mention you. It can post messages and replies, edit or delete your messages and
 add or remove your reactions. Existing moderation permissions also apply. Every write prompts for approval and
 declining leaves the chat unchanged. Writes require a client that supports MCP form elicitation on the 2026-07-28
-protocol or later.
+protocol or later. A batch can contain up to 50 operations. Approval prompts show an excerpt of long message text.
 
 Disconnect a client at any time from **Account → Connected apps**.
 

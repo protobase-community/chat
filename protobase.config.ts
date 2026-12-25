@@ -26,13 +26,16 @@ export default defineConfig({
       invitationAppRoles: ['participant'],
     },
   },
+  // The approval form lists up to 50 operations.
+  maxBatchOperations: 50,
   mcpEndpoint: {
     sql: false,
     writes: { resources: ['messages', 'reactions'] },
     instructions: [
-      'List messages by channel_id or direct_message_id. For recent messages add sent_at >= "<timestamp>" to the filter and use order_by "sent_at asc, id asc". Request body and author_name.',
+      'List messages by channel_id or direct_message_id. For recent messages add sent_at >= "<timestamp>" to the filter and use order_by "sent_at asc, id asc". Request body and author_id.',
       'A reply’s thread_id identifies the first message. Read that message by key and filter replies with thread_id = its id.',
-      'For personal mentions, request reader_id from any visible message, then filter messages with mentions:"<reader_id>". Request mentioned_people for user IDs and names.',
+      'For personal mentions, request reader_id from any visible message, then filter messages with mentions:"<reader_id>".',
+      'Resolve author_id and mentions to names in one list_records call on chat_people with in(user_id, "<id>", ...) and fields user_id and name.',
       'To post a reply, use the same channel_id or direct_message_id as the first message and set thread_id to its id.',
     ].join(' '),
   },

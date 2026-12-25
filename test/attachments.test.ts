@@ -48,7 +48,8 @@ const attachmentsOf = async (who: Who, messageId: number) => {
 
 beforeAll(async () => {
   database = await throwawayDatabase()
-  chat = await startChat(database.databaseUrl)
+  // The attachment batch must work while its transaction holds the only connection.
+  chat = await startChat(database.databaseUrl, { PROTOBASE_DB_CONNECTIONS: '1' })
   const organizations = await makeOrganizations(database.databaseUrl, chat.url)
   people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan) }
   general = { id: organizations.general.northwind }
