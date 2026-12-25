@@ -4,7 +4,7 @@ import { roles } from '../roles'
 import { otherMember, othersLabel } from './others'
 
 /**
- * public.direct_messages: a conversation between two or more people of a workspace, which only they read. Its starter
+ * public.direct_messages: a conversation between two or more people of an organization, which only they read. Its starter
  * picks the others and the database adds the starter. One set of people has one: Unique (organization_id, member_key),
  * and starting it again opens that one for its members.
  */

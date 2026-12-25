@@ -16,7 +16,7 @@ const mine = (ctx: AccessContext) => where.eq('author_id', ctx.user!.id!)
  * public.messages: what people say in a channel or a direct message, exactly one of them, in its flow or, with
  * `thread_id`, as a reply in the thread of one of its messages. A message is posted into, and read in, only a
  * conversation its reader may read, so a private one's messages and replies stay with its members. Only its author, the
- * superuser too, edits it, and it stays where it was posted; its author deletes it, and so does a workspace's moderator,
+ * superuser too, edits it, and it stays where it was posted; its author deletes it, and so does an organization's moderator,
  * as long as nobody replied to it, which the database checks. Its files are its attachments.
  */
 export const messages = resource('messages')

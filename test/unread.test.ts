@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
+import { ana, ben, dan, makeOrganizations, superuser } from './organizations'
 
 // Read positions as the running app keeps them, against Postgres: each person reads and moves only their own
 // position, which Protobase counts the sidebar's unread messages from, among the messages they may read. Ana, Ben and
@@ -25,10 +25,10 @@ const created = async (answer: Response) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan), superuser: await workspaces.as(superuser) }
-  ids = workspaces.ids
-  generalId = workspaces.general.northwind
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan), superuser: await organizations.as(superuser) }
+  ids = organizations.ids
+  generalId = organizations.general.northwind
 }, 180_000)
 
 afterAll(async () => {

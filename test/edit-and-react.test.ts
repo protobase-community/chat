@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { followRelay } from './relay'
-import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
+import { ana, ben, dan, makeOrganizations, superuser } from './organizations'
 
 // Editing, deleting and reacting to messages as the running app enforces them, against Postgres: each person edits only
 // their own messages and deletes only their own, but a moderator such as the superuser, reacts as themselves only where
@@ -37,10 +37,10 @@ const reactionsOf = async (who: Who, messageId: number) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan), superuser: await workspaces.as(superuser) }
-  ids = workspaces.ids
-  general = { id: workspaces.general.northwind }
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan), superuser: await organizations.as(superuser) }
+  ids = organizations.ids
+  general = { id: organizations.general.northwind }
   plans = await created(await send('POST', '/channels', people.ana, { name: 'plans', kind: 'private', member_ids: [ids.ben] }))
 }, 180_000)
 

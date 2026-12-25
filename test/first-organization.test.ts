@@ -5,8 +5,8 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { root, startChat, throwawayDatabase } from './chat-server'
 
-// A workspace made as the app makes one, through sign-in's create call, against Postgres: it starts with #general, the
-// record the app opens at `/`. Someone signed in with no workspace is shown the screen that creates one.
+// An organization made as the app makes one, through sign-in's create call, against Postgres: it starts with #general, the
+// record the app opens at `/`. Someone signed in with no organization is shown the screen that creates one.
 
 let chat: Awaited<ReturnType<typeof startChat>>
 let database: Awaited<ReturnType<typeof throwawayDatabase>>
@@ -21,7 +21,7 @@ beforeAll(async () => {
   process.env.PROTOBASE_URL = chat.url
   sql = postgres(database.databaseUrl, { max: 1, onnotice: () => {} })
   const auth = await loadProjectAuth(root)
-  // The store's first account is the superuser: Finn is the second, an owner with no workspace yet.
+  // The store's first account is the superuser: Finn is the second, an owner with no organization yet.
   await createUser(auth, { email: 'admin@example.com', role: 'admin' })
   const password = randomBytes(12).toString('base64url')
   finnId = (await createUser(auth, { email: 'finn@example.com', name: 'Finn Berg', password })).id
@@ -40,8 +40,8 @@ afterAll(async () => {
   await database?.drop()
 })
 
-/** Creates a workspace as Finn, as the app's create step does, and answers its id. */
-const createWorkspace = async (name: string, slug: string) => {
+/** Creates an organization as Finn, as the app's create step does, and answers its id. */
+const createOrganization = async (name: string, slug: string) => {
   const answer = await fetch(`${chat.url}/api/auth/organization/create`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: chat.url, cookie },
@@ -54,7 +54,7 @@ const createWorkspace = async (name: string, slug: string) => {
 const channelsOf = (organizationId: string) =>
   sql`select name, kind, topic, member_ids, author_id, is_default from public.channels where organization_id = ${organizationId}`
 
-/** The bearer headers of Finn's session, in the workspace it works in. */
+/** The bearer headers of Finn's session, in the organization it works in. */
 const finnsToken = async () => {
   const answer = await fetch(`${chat.url}/api/auth/token`, { headers: { cookie, origin: chat.url } })
   if (!answer.ok) throw new Error(`A token answered ${answer.status}`)
@@ -71,7 +71,7 @@ const startRecord = async () => {
   return ((await answer.json()) as { items: { id: number; name: string }[] }).items[0]
 }
 
-describe('someone signed in with no workspace', () => {
+describe('someone signed in with no organization', () => {
   // The app sends whoever is in no organization to its create screen, /-/first-organization.
   it('is in none, so the app shows them the screen that creates one', async () => {
     const answer = await fetch(`${chat.url}/api/auth/organization/list`, { headers: { cookie, origin: chat.url } })
@@ -80,9 +80,9 @@ describe('someone signed in with no workspace', () => {
   })
 })
 
-describe('a new workspace', () => {
+describe('a new organization', () => {
   it('starts with one public #general, its creator’s, the channel it opens at', async () => {
-    const id = await createWorkspace('Northwind', 'northwind')
+    const id = await createOrganization('Northwind', 'northwind')
     expect(await channelsOf(id)).toEqual([{ name: 'general', kind: 'public', topic: null, member_ids: null, author_id: finnId, is_default: true }])
   })
 
@@ -92,8 +92,8 @@ describe('a new workspace', () => {
     expect(await startRecord()).toMatchObject({ id: general!.id, name: 'general' })
   })
 
-  it('gets a #general of its own beside another workspace’s', async () => {
-    const id = await createWorkspace('Southwind', 'southwind')
+  it('gets a #general of its own beside another organization’s', async () => {
+    const id = await createOrganization('Southwind', 'southwind')
     expect((await channelsOf(id)).map((channel) => channel.name)).toEqual(['general'])
     const [all] = await sql<{ count: number }[]>`select count(*)::int from public.channels where name = 'general'`
     expect(all!.count).toBe(2)

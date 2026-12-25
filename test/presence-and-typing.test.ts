@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { followRelay } from './relay'
-import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, cara, dan, makeOrganizations } from './organizations'
 
 // Presence and typing over the realtime relay, as the running app gives them out, against Postgres: a public channel
-// reaches its whole workspace, a private channel and a direct message their people alone, and each person's presence
+// reaches its whole organization, a private channel and a direct message their people alone, and each person's presence
 // is kept in their own record and told to the people they share a channel with. Ana, Ben and Dan share Northwind; Dan
 // is not in Ana and Ben's private channel; Cara is in Southwind.
 
@@ -42,10 +42,10 @@ const allJoined = async (channel: string, followers: Follower[]) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), cara: await workspaces.as(cara), dan: await workspaces.as(dan) }
-  ids = workspaces.ids
-  general = workspaces.general.northwind
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), cara: await organizations.as(cara), dan: await organizations.as(dan) }
+  ids = organizations.ids
+  general = organizations.general.northwind
 }, 180_000)
 
 afterAll(async () => {
@@ -54,7 +54,7 @@ afterAll(async () => {
 })
 
 describe('typing', () => {
-  it('in a public channel reaches its whole workspace, and nobody of another', async () => {
+  it('in a public channel reaches its whole organization, and nobody of another', async () => {
     const [anas, bens, dans, caras] = [await followRelay(chat.url, people.ana), await followRelay(chat.url, people.ben), await followRelay(chat.url, people.dan), await followRelay(chat.url, people.cara)]
     try {
       await allJoined(`channels/${general}`, [anas, bens, dans])
@@ -125,7 +125,7 @@ describe('presence', () => {
   const changeOf = (user: string, status: string) => (each: { channel: string; event: string; payload: Record<string, unknown> }) =>
     each.channel === 'people' && each.event === 'presence_changed' && each.payload.user === user && each.payload.status === status
 
-  it('is kept as the relay reports it, read by the person alone, and told to their workspace and nobody of another', async () => {
+  it('is kept as the relay reports it, read by the person alone, and told to their organization and nobody of another', async () => {
     const [bens, caras] = [await followRelay(chat.url, people.ben), await followRelay(chat.url, people.cara)]
     const anas = await followRelay(chat.url, people.ana)
     try {

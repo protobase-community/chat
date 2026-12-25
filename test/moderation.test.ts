@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { ana, ben, dan, eve, makeWorkspaces } from './workspaces'
+import { ana, ben, dan, eve, makeOrganizations } from './organizations'
 
 // Moderating messages as the running app enforces it, against Postgres: Eve, Northwind's admin with the Moderator role,
 // deletes anyone's message in a conversation she reads, files included, and edits none; a participant deletes only their
@@ -29,10 +29,10 @@ const remove = (who: Who, id: number) => api(`/messages/${id}`, { ...people[who]
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan), eve: await workspaces.as(eve) }
-  ids = workspaces.ids
-  general = { id: workspaces.general.northwind }
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan), eve: await organizations.as(eve) }
+  ids = organizations.ids
+  general = { id: organizations.general.northwind }
   backroom = await start('ben', '/channels', { name: 'backroom', kind: 'private', member_ids: [ids.dan] })
 }, 180_000)
 

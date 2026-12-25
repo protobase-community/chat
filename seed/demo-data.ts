@@ -1,10 +1,10 @@
-// The demo workspace the seed writes: three people, #general and #random, the private #launch and a direct message of
+// The demo organization the seed writes: three people, #general and #random, the private #launch and a direct message of
 // Maya and Sam, which Lena and the developer do not see, and a short conversation over yesterday and today, with a
 // thread in #general. A message
 // names its author, its direct message and the people it mentions by their key in `people`; `@Name` in its text is how
 // the chat shows a mention.
 
-export const workspace = { name: 'Demo workspace', slug: 'demo' }
+export const demoOrganization = { name: 'Demo', slug: 'demo' }
 
 export const people = {
   maya: { email: 'maya@example.com', name: 'Maya Jansen' },
@@ -14,7 +14,7 @@ export const people = {
 
 export type Person = keyof typeof people
 
-/** Maya starts the workspace and its channels; the others join as participants. */
+/** Maya starts the organization and its channels; the others join as participants. */
 export const owner: Person = 'maya'
 
 export type DemoChannel = { name: string; topic: string; members?: Person[] }

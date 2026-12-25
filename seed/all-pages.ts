@@ -15,7 +15,7 @@ export const allUsers = async (auth: AdminAuth) => {
 
 /** Every organization, oldest first, read a page at a time. */
 export const allOrganizations = async (auth: AdminAuth) => {
-  const scope = everyOrganization('the demo seed finds its workspace by slug among every organization')
+  const scope = everyOrganization('the demo seed finds its organization by slug among every organization')
   const organizations: ListedOrganization[] = []
   let page = await listOrganizations(auth, scope)
   organizations.push(...page.organizations)

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { maxFileBytes } from '../config/attachments/limits'
 import { startChat, throwawayDatabase } from './chat-server'
-import { ana, ben, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, dan, makeOrganizations } from './organizations'
 
 // Files shared in messages as the running app enforces them, against Postgres: a message's author shares files in it,
 // with or without text, its readers list and download them, and nobody outside a private channel does. Ana, Ben and Dan
@@ -49,10 +49,10 @@ const attachmentsOf = async (who: Who, messageId: number) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan) }
-  general = { id: workspaces.general.northwind }
-  plans = await ok(await api('/channels', people.ana, { method: 'POST', body: JSON.stringify({ name: 'plans', kind: 'private', member_ids: [workspaces.ids.ben] }) }), 201)
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan) }
+  general = { id: organizations.general.northwind }
+  plans = await ok(await api('/channels', people.ana, { method: 'POST', body: JSON.stringify({ name: 'plans', kind: 'private', member_ids: [organizations.ids.ben] }) }), 201)
 }, 180_000)
 
 afterAll(async () => {

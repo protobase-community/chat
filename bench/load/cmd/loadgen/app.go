@@ -11,7 +11,7 @@ import (
 )
 
 // The app's HTTP API as one person uses it: signed in with their password as the sign-in page does, working in the
-// workspace as its switcher does, then calling the API with a bearer token, as the test helpers in test/ do.
+// organization as its switcher does, then calling the API with a bearer token, as the test helpers in test/ do.
 
 type app struct {
 	url    string
@@ -20,7 +20,7 @@ type app struct {
 
 type person struct {
 	userID string
-	// The workspace they work in.
+	// The organization they work in.
 	organization string
 	headers      http.Header
 }
@@ -60,7 +60,7 @@ func (a app) call(method, path string, headers http.Header, body any, want int) 
 	return response, answer, nil
 }
 
-// signIn answers the headers of `email`'s API requests in their workspace; an empty `organization` is their first.
+// signIn answers the headers of `email`'s API requests in their organization; an empty `organization` is their first.
 // Each person comes from their own `address`, which the edge passes on as the last X-Forwarded-For entry, so the app's
 // limits per client count each of them apart, as they do for people on their own networks.
 func (a app) signIn(email, password, organization, address string) (person, error) {
@@ -87,7 +87,7 @@ func (a app) signIn(email, password, organization, address string) (person, erro
 			return person{}, err
 		}
 		if len(organizations) == 0 {
-			return person{}, fmt.Errorf("%s is a member of no workspace", email)
+			return person{}, fmt.Errorf("%s is a member of no organization", email)
 		}
 		organization = organizations[0].ID
 	}

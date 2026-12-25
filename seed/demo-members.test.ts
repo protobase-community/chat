@@ -22,7 +22,7 @@ describe('the demo members a reset changes', () => {
     expect(memberChanges([demoted, promoted, lena])).toEqual({ owner: 'restore', restore: ['sam@example.com'], remove: [] })
   })
 
-  it('adds the seed’s owner back when a visitor removed them, so the workspace keeps an owner', () => {
+  it('adds the seed’s owner back when a visitor removed them, so the organization keeps an owner', () => {
     const soleOwner = { ...sam, role: 'owner' as const }
     expect(memberChanges([soleOwner, lena])).toEqual({ owner: 'add', restore: ['sam@example.com'], remove: [] })
   })

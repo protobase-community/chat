@@ -1,7 +1,7 @@
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, cara, dan, makeOrganizations } from './organizations'
 
 // Notifications of mentions, direct messages and replies as the running app sends them, against Postgres: a new message
 // tells the people it mentions, `@channel` and `@here` reach, a direct message's other members, of a reply those who
@@ -55,10 +55,10 @@ const told = async (who: Who, body: string, probe: string) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), cara: await workspaces.as(cara), dan: await workspaces.as(dan) }
-  ids = workspaces.ids
-  general = { id: workspaces.general.northwind }
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), cara: await organizations.as(cara), dan: await organizations.as(dan) }
+  ids = organizations.ids
+  general = { id: organizations.general.northwind }
 }, 180_000)
 
 afterAll(async () => {
@@ -101,7 +101,7 @@ describe('a mention', () => {
     expect(await arrived('dan', body)).toMatchObject({ title: 'Ana Silva mentioned you in a thread in #general', url: `${chat.url}/channels/${general.id}?thread=${thread.id}` })
   }, waits)
 
-  it('of someone of another workspace tells no one', async () => {
+  it('of someone of another organization tells no one', async () => {
     await say('ana', { channel_id: general.id }, 'Hello, Cara', [ids.cara])
     // Messages are dispatched in order, so once a later one reached Ben, Cara's turn has passed.
     await say('ana', { channel_id: general.id }, 'Hello, @Ben Adeyemi', [ids.ben])
@@ -198,7 +198,7 @@ describe('a group mention', () => {
     for (const who of ['ben', 'dan'] as const) {
       expect(await arrived(who, body)).toMatchObject({ title: 'Ana Silva mentioned @channel in #general', url: `${chat.url}/channels/${general.id}` })
     }
-    // Both were told by the one job, so Cara's turn, in another workspace, has passed.
+    // Both were told by the one job, so Cara's turn, in another organization, has passed.
     expect(await inbox('cara')).toEqual([])
   }, waits)
 

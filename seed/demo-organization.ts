@@ -3,17 +3,17 @@ import type postgres from 'postgres'
 import { addMember, createOrganization, createUser, hasUsers, type AdminAuth } from '@protobase/server'
 import { allOrganizations, allUsers } from './all-pages'
 import { participant } from './demo-members'
-import { channels, directMessages, messages, owner, people, sentAt, workspace, type DemoChannel, type DemoMessage, type Person } from './demo-data'
+import { channels, directMessages, messages, owner, people, sentAt, demoOrganization, type DemoChannel, type DemoMessage, type Person } from './demo-data'
 
 /**
- * Writes the demo workspace, leaving what is there already as it is, so it runs again without doubling anything: a
- * person, the workspace, a membership, a channel or a direct message that exists is kept, and one that has messages
+ * Writes the demo organization, leaving what is there already as it is, so it runs again without doubling anything: a
+ * person, the organization, a membership, a channel or a direct message that exists is kept, and one that has messages
  * gets none.
  * Its members are the demo people alone; the local seed adds the developer's own account after (developer-member.ts).
  * Answers the passwords of the people it created, which nobody can read again later.
- * `clear`, when given, runs first in the transaction that writes the conversations, with the workspace's id.
+ * `clear`, when given, runs first in the transaction that writes the conversations, with the organization's id.
  */
-export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, now: Date, clear?: (tx: postgres.TransactionSql, organizationId: string) => Promise<void>) => {
+export const seedDemoOrganization = async (auth: AdminAuth, sql: postgres.Sql, now: Date, clear?: (tx: postgres.TransactionSql, organizationId: string) => Promise<void>) => {
   // The store's first account is always a superuser: it is the developer's own, never a demo person's.
   if (!(await hasUsers(auth))) throw new Error('Create your own account first: bun run protobase users create you@example.com --role admin --generate-password')
 
@@ -26,11 +26,11 @@ export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, now:
     created.push({ email: person.email, password })
   }
 
-  const existing = (await allOrganizations(auth)).find((organization) => organization.slug === workspace.slug)
-  const organization = existing ?? (await createOrganization(auth, { ...workspace, owner: people[owner].email })).organization
+  const existing = (await allOrganizations(auth)).find((organization) => organization.slug === demoOrganization.slug)
+  const organization = existing ?? (await createOrganization(auth, { ...demoOrganization, owner: people[owner].email })).organization
   const members = new Set(existing?.members.map((member) => member.email) ?? [people[owner].email])
   for (const person of Object.values(people)) {
-    if (!members.has(person.email)) await addMember(auth, { organization: workspace.slug, email: person.email, ...participant })
+    if (!members.has(person.email)) await addMember(auth, { organization: demoOrganization.slug, email: person.email, ...participant })
   }
 
   const accounts = await allUsers(auth)
@@ -62,9 +62,9 @@ export const seedDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, now:
     for (const channel of channels as readonly DemoChannel[]) {
       const kind = channel.members ? 'private' : 'public'
       const members = channel.members ? tx.json(channel.members.map(userId)) : null
-      // A reset deletes #general too and its workspace stays, so its hook does not mark it again: the seed does.
+      // A reset deletes #general too and its organization stays, so its hook does not mark it again: the seed does.
       const isDefault = channel.name === 'general' && kind === 'public' ? true : null
-      // A new workspace's own #general has no topic yet: it gets the demo's.
+      // A new organization's own #general has no topic yet: it gets the demo's.
       const [found] = await tx<{ id: number }[]>`
         update public.channels set topic = coalesce(topic, ${channel.topic})
         where organization_id = ${organization.id} and name = ${channel.name} and kind = ${kind}

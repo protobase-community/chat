@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bench/load/run.sh: one load benchmark run, from an empty database to the run's records and summary. It builds the
-# app and the tools, starts the stack of compose.yml, seeds the workspace, samples the servers while the load
+# app and the tools, starts the stack of compose.yml, seeds the organization, samples the servers while the load
 # generator runs, writes summary.txt with summary.sql, and removes the stack and its database again, whether the run
 # passed or not. The records and the servers' logs stay in the run's folder, LOAD_RUN_DIR, by default bench/load/runs/<UTC time>.
 #
