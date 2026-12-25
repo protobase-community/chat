@@ -2,13 +2,13 @@ import { loadProjectAuth } from '@protobase/cli/auth'
 import { addEveryUser, createOrganization, createUser } from '@protobase/server'
 import { connect } from '../../db/connection'
 
-// The load benchmark's workspace on an empty, migrated database: an owner, who stays offline, LOAD_MEMBERS members
-// with the password LOAD_PASSWORD, and LOAD_CHANNELS public channels: #general, which the workspace starts with, and
+// The load benchmark's organization on an empty, migrated database: an owner, who stays offline, LOAD_MEMBERS members
+// with the password LOAD_PASSWORD, and LOAD_CHANNELS public channels: #general, which the organization starts with, and
 // room-2 onwards. Accounts and memberships go through Protobase's own sign-in API; each account hashes its password,
 // which is most of the seed's time, so several are made at once.
 
 // The addresses the load generator signs in with: member-<n>@load.test, n from 1.
-const workspace = { name: 'Load', slug: 'load' }
+const loadOrganization = { name: 'Load', slug: 'load' }
 const ownerEmail = 'owner@load.test'
 const memberEmail = (n: number) => `member-${n}@load.test`
 const atOnce = 16
@@ -35,9 +35,9 @@ for (let first = 1; first <= members; first += atOnce) {
   const numbers = Array.from({ length: Math.min(atOnce, members - first + 1) }, (_, i) => first + i)
   await Promise.all(numbers.map((n) => createUser(auth, { email: memberEmail(n), name: `Member ${n}`, password, role: 'participant' })))
 }
-const { organization } = await createOrganization(auth, { ...workspace, owner: ownerEmail })
+const { organization } = await createOrganization(auth, { ...loadOrganization, owner: ownerEmail })
 // Every member joins, their participant role moving onto the membership.
-await addEveryUser(auth, workspace.slug)
+await addEveryUser(auth, organization.slug)
 
 const sql = connect({ max: 1 })
 const [owner] = await sql<{ id: string }[]>`select id from auth."user" where email = ${ownerEmail}`
@@ -47,6 +47,6 @@ await sql`
   from generate_series(2, ${channels}::int) n`
 await sql.end()
 
-console.log(`seeded ${workspace.slug}: ${members} members, ${channels} public channels`)
+console.log(`seeded ${organization.slug}: ${members} members, ${channels} public channels`)
 // The sign-in keeps a pool of its own open, so the script ends itself.
 process.exit(0)

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { throwawayDatabase } from '../chat-server'
 import { followRelay } from '../relay'
-import { ana, ben, makeWorkspaces } from '../workspaces'
+import { ana, ben, makeOrganizations } from '../organizations'
 import { serveChat } from './serve'
 
 // How long a message takes from Ana's post to Ben's socket on the relay, as the app runs in production: the built app
@@ -67,10 +67,10 @@ const summary = (name: string, times: number[]) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await serveChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben) }
-  benId = workspaces.ids.ben
-  general = workspaces.general.northwind
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben) }
+  benId = organizations.ids.ben
+  general = organizations.general.northwind
   anas = await followRelay(chat.url, people.ana)
   bens = await followRelay(chat.url, people.ben)
   stopTiming = bens.client.relay.follow({

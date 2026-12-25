@@ -1,6 +1,6 @@
 # Chat
 
-A team chat app built on Protobase: a team signs in to its workspace, talks in channels, private channels and direct
+A team chat app built on Protobase: a team signs in to its organization, talks in channels, private channels and direct
 messages, and sees each other's messages arrive live, with @mentions, threads, shared files and images, and notifications of them,
 who is online, away or busy, and who is typing, and calls each other with voice, video and screen sharing, peer to peer.
 Start from it for a chat of your own, or read it to see how Protobase builds one: everything below is Protobase's own
@@ -16,24 +16,24 @@ bun install
 bun run db:up                     # Postgres 18 in Docker on port 55432; creates .env from .env.example
 bun run db:migrate
 bun run protobase users create you@example.com --role admin --generate-password
-bun run seed                      # the demo workspace: three people, their channels and direct message
+bun run seed                      # the demo organization: three people, their channels and direct message
 bun run dev                       # http://localhost:5173
 ```
 
-To start from an empty app instead, skip the seed: sign in, and the chat asks you to name your workspace on one
-screen, **Create your workspace**, then opens its #general. Someone invited to a workspace sees the invitation there
-first, with **Join**. Each time you open the chat later, it opens your workspace's #general.
+To start from an empty app instead, skip the seed: sign in, and the chat asks you to name your organization on one
+screen, **Create your organization**, then opens its #general. Someone invited to an organization sees the invitation there
+first, with **Join**. Each time you open the chat later, it opens your organization's #general.
 
 The seed prints the passwords of the three demo people (`maya@example.com`, `sam@example.com` and
 `lena@example.com`), once, when it creates them: sign in as two of them in two browsers to chat. Maya and Sam share
 the private #launch and a direct message, which Lena and your own account do not see. Your own account
-joins the demo workspace as its admin and moderator, so you see the chat as a member too, can invite others from its
+joins the demo organization as its admin and moderator, so you see the chat as a member too, can invite others from its
 Members page, and can delete anyone's messages.
 It runs again without doubling anything, keeping what you wrote, and needs your own account first, since the first
-account is always the superuser. `bun run db:seed` resets the demo workspace instead, as the hosted demo does every
+account is always the superuser. `bun run db:seed` resets the demo organization instead, as the hosted demo does every
 hour: every message, thread, reaction, file, read position, channel and direct message in it goes, yours too, and the
 seed's come back as new. Its members go back to the three demo people with their roles, so anyone else leaves it,
-your own account too: `bun run seed` adds yours again. Other workspaces and the accounts stay as they are. Set your
+your own account too: `bun run seed` adds yours again. Other organizations and the accounts stay as they are. Set your
 own `PROTOBASE_SECRET` in `.env` (`openssl rand -base64 32`): it also signs the files' upload tickets and download
 links. Shared files are kept in `data/files/private`, which git ignores. `bun run db:down` stops the database.
 
@@ -72,7 +72,7 @@ both that passes the relay's socket routes to it (`test/roundtrip/compose.yml`),
 95th percentile and maximum of each path, and stops them again. It fails only when a message does not arrive within
 5 seconds. `bun run test` and CI leave it out: it runs only with `CHAT_ROUNDTRIP_TEST=true`, which the script sets.
 
-`bun run bench:load` (`bench/load/run.sh`) is a load benchmark: 10,000 members in one workspace, 1,000 of them
+`bun run bench:load` (`bench/load/run.sh`) is a load benchmark: 10,000 members in one organization, 1,000 of them
 signed in and connected to the realtime relay at once, sending and receiving messages, on the stack the app runs on in
 production. It needs Docker alone, takes a few minutes and keeps every message's timings for questions later;
 `bench/load/README.md` tells how to run it and read it.
@@ -81,17 +81,17 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 
 | Feature | Here |
 | --- | --- |
-| Workspaces, joined by invitation, each seeing only its own channels | This version |
-| Channels with a name and a topic, open to the whole workspace | This version |
-| A new workspace starts with a #general channel, its creator's | This version |
-| Someone in no workspace names one in a single step and lands in its #general; the chat opens at #general | This version |
+| Organizations, joined by invitation, each seeing only its own channels | This version |
+| Channels with a name and a topic, open to the whole organization | This version |
+| A new organization starts with a #general channel, its creator's | This version |
+| Someone in no organization names one in a single step and lands in its #general; the chat opens at #general | This version |
 | A conversation filling the page beside the sidebar: its messages scroll, the composer stays at the bottom, and a Details link opens its members, Edit and Delete | This version |
 | Messages with the author's name, avatar and time, one person's run of messages grouped | This version |
 | Day dividers: "Today", "Yesterday", the date | This version |
 | New messages arrive live; a reader who scrolled back keeps their place, sending jumps to the end | This version |
 | "Load earlier messages", keeping the reader's place | This version |
 | A composer of several lines: Enter sends, Shift+Enter adds a line | This version |
-| @mentions of the workspace's members, picked out in the message | This version |
+| @mentions of the organization's members, picked out in the message | This version |
 | Message text with markdown formatting, such as bold, lists and code, and clickable links | This version |
 | Private channels, which only their members see, read and post in; their creator adds and takes off members | This version |
 | Direct messages between two or more people, under "Direct messages" and named after the other people | This version |
@@ -107,8 +107,8 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 | Files in messages, with or without text, picked with 📎, pasted, such as a screenshot, or dropped on the message box: images shown as previews, any other file as its name and size to download, at most 10 of up to 20 MB each | This version |
 | On a touch screen, a tap or long-press on a message opens its actions, in a sheet at mobile width: react, reply in thread, copy its text, and edit or delete it where allowed | This version |
 | Replying in a thread, in a panel beside the conversation, with mentions and files: the conversation shows under a message its number of replies and when the last came, both live | This version |
-| Workspace moderators, its owners and the admins they pick, who delete anyone's message in a conversation they read, never edit it | This version |
-| Who is online, away or offline beside their name, in a direct message's header, the sidebar's direct messages and the Members page, which a workspace's owners and admins open: online while a page of theirs shows, away while all are hidden, several tabs and devices counting as one | This version |
+| Organization moderators, its owners and the admins they pick, who delete anyone's message in a conversation they read, never edit it | This version |
+| Who is online, away or offline beside their name, in a direct message's header, the sidebar's direct messages and the Members page, which an organization's owners and admins open: online while a page of theirs shows, away while all are hidden, several tabs and devices counting as one | This version |
 | "Set a status" in the profile menu: busy, do not disturb or a text such as "Having lunch", with when it clears, shown beside the name whether or not the person has a page open | This version |
 | Do not disturb holds a person's push notifications, keeping them in the bell | This version |
 | "Name is typing…" above the composer, and the thread's, while others write there | This version |
@@ -130,11 +130,11 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 
 <gap>A conversation with more unread messages than one page of 50 cannot show its "New messages" line because opening on a message before the latest page is not implemented.</gap> It opens at the end, still bold in the sidebar until read there.
 
-<gap>Old messages of someone who has left the workspace cannot show their name because Protobase's lookup of former members is not implemented.</gap>
+<gap>Old messages of someone who has left the organization cannot show their name because Protobase's lookup of former members is not implemented.</gap>
 
 <gap>Phones cannot get push from the chat's own Android and iOS app because Protobase's push to them is not implemented.</gap> A browser gets it, and on iPhone the chat added to the Home Screen.
 
-<gap>Making someone a workspace admin cannot make them a moderator because app roles that follow the workspace role are not implemented.</gap> An owner gives them the Moderator role on the Members page.
+<gap>Making someone an organization admin cannot make them a moderator because app roles that follow the organization role are not implemented.</gap> An owner gives them the Moderator role on the Members page.
 
 <gap>A thread's first message cannot be deleted while it has replies because keeping a deleted message's place in its thread is not implemented.</gap> Its replies go first, each deleted by its author or a moderator, so nobody's replies are deleted with it.
 
@@ -160,7 +160,7 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 
 <gap>Someone who has the conversation open still gets a notification of its new messages because telling whether it is in front of them is not implemented.</gap>
 
-<gap>A page cannot show someone's presence until it next changes because reading the presence of the people one shares a workspace with is not implemented.</gap> Each person reads only their own presence record, and the others' reach a page as the relay tells of their changes.
+<gap>A page cannot show someone's presence until it next changes because reading the presence of the people one shares an organization with is not implemented.</gap> Each person reads only their own presence record, and the others' reach a page as the relay tells of their changes.
 
 <gap>Reactions cannot reach others at once under `protobase dev` because a change stream for its relay is not implemented.</gap> They arrive within 30 seconds there.
 
@@ -172,28 +172,27 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 
 ## How Protobase builds it
 
-- **Workspaces are organizations.** `auth.organizations` in `protobase.config.ts` turns on Protobase's
+- **Organizations.** `auth.organizations` in `protobase.config.ts` turns on Protobase's
   [organizations](https://docs.protobase.net/reference/auth/#organizations): people work in one at a time, are invited
   from its own **Members** and **Invitations** pages in the profile menu, and sign in with its own sign-in page. Give
   an invited person the **Participant** role, which `config/roles.ts` lets read and start channels and direct messages
   and post in them, or the **Moderator** role, which does all that and deletes anyone's messages there.
-  `create: 'everyone'` lets anyone signed in start a workspace of their own, on Protobase's
-  [first organization](https://docs.protobase.net/reference/auth/#first-organization-and-start-address) screen, which
-  `names` and `createDescription` word as a workspace.
+  `create: 'everyone'` lets anyone signed in start an organization of their own, on Protobase's
+  [first organization](https://docs.protobase.net/reference/auth/#first-organization-and-start-address) screen. `createDescription` explains what happens next and how to ask for an invitation.
 - **Messages are found by Protobase's search.** `.search((r) => [r.body])` in `config/messages/data.ts` makes the top
   bar's [global search](https://docs.protobase.net/reference/ui-config/) find messages by their words, through the
   messages API with the reader's own access, so a private conversation's messages are found only by its members.
   `db/migrations/035_message_search.sql` adds the pg_trgm index the search reads. A result links to the message's
   channel or direct message: `.recordOpens([...])` in `config/messages/ui.ts` opens `/messages/<id>` in the first of
   them its fields fill. Its standard page, shown only when neither is in reach, links to them with its actions.
-- **A new workspace starts with #general.** `onOrganizationCreated` in `auth/hooks.ts`, Protobase's
-  [auth hooks](https://docs.protobase.net/reference/auth/), adds a public #general, its creator's, when a workspace is
-  created, by any route, marked `is_default`. A workspace made before it keeps the channels it has.
+- **A new organization starts with #general.** `onOrganizationCreated` in `auth/hooks.ts`, Protobase's
+  [auth hooks](https://docs.protobase.net/reference/auth/), adds a public #general, its creator's, when an organization is
+  created, by any route, marked `is_default`. An organization made before it keeps the channels it has.
 - **The chat opens at #general.** The Channels entry's `nav({ start: { filter: 'is_default = true' } })` in
   `config/channels/ui.ts` makes `/` open that channel, found through an index as every filter is
-  ([sidebar](https://docs.protobase.net/reference/sidebar/#start-record)); creating or joining a workspace reloads at `/`.
-- **Each workspace sees only its own.** Channels, direct messages and messages declare `.tenant((r) => r.organization_id)`
-  ([data config](https://docs.protobase.net/reference/data-config/#resource)): every read is limited to the workspace
+  ([sidebar](https://docs.protobase.net/reference/sidebar/#start-record)); creating or joining an organization reloads at `/`.
+- **Each organization sees only its own.** Channels, direct messages and messages declare `.tenant((r) => r.organization_id)`
+  ([data config](https://docs.protobase.net/reference/data-config/#resource)): every read is limited to the organization
   the session works in, and every create is stamped with it; no request may set it.
 - **Nobody posts as someone else.** `.author((r) => r.author_id)` on channels, direct messages, messages and attachments, and
   `.author((r) => r.user_id)` on reactions, stamps the signed-in person's id on every create, and refuses a request
@@ -209,10 +208,10 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   ([scoped capabilities](https://docs.protobase.net/reference/access/#capabilities)), so a participant's delete of
   someone else's message is a `404` and a moderator's goes through, the superuser's `*` too. The conversation parents
   still check every delete, so a moderator outside a private channel is refused with a `403`. Protobase's access rules
-  see a session's app role, never the workspace role (owner, admin or member), so moderating is a role of its own: a
-  workspace's creator holds every app role, Moderator included, and gives it to the admins they pick on the Members
+  see a session's app role, never the organization role (owner, admin or member), so moderating is a role of its own: a
+  organization's creator holds every app role, Moderator included, and gives it to the admins they pick on the Members
   page. A session acts with one role at a time, so the Moderator role holds a participant's capabilities too, and
-  someone holding both switches to it in the profile menu. A workspace made before this version gives its owners the
+  someone holding both switches to it in the profile menu. An organization made before this version gives its owners the
   role with `bun run protobase organizations add-app-role moderator --to owners`.
 - **Threads are messages too.** A reply is a message of its channel or direct message with `thread_id`, its thread's
   first message (`db/migrations/018_threads.sql`): it keeps its conversation, so the conversation parents decide who
@@ -246,7 +245,7 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   private channel stops reading it at once
   ([records that belong to another](https://docs.protobase.net/reference/access/#records-that-belong-to-another)).
 - **One direct message per set of people.** `direct_messages.member_key`, a column the database generates from the
-  sorted members, is unique in a workspace, so starting one again with the same people is refused with a `409`.
+  sorted members, is unique in an organization, so starting one again with the same people is refused with a `409`.
 - **Starting it again opens the one they have.** `.openExisting((r) => [r.organization_id, r.member_key])` in
   `config/direct_messages/data.ts` names that unique key, so the `409` gives its key to a caller who reads the
   conversation, and the create form opens it instead of saying it could not save. Someone outside it gets the plain
@@ -270,13 +269,13 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   Protobase's [realtime relay](https://docs.protobase.net/reference/realtime-relay/), which holds the sockets, so the
   app and its database sleep while people stay connected and nobody writes; a write wakes the app, which tells the relay
   what changed. Each channel and direct message is a relay channel: a public channel, whose `member_ids` is null,
-  reaches its whole workspace (`organization: 'when-null'`), a private one and a direct message the people their
+  reaches its whole organization (`organization: 'when-null'`), a private one and a direct message the people their
   `member_ids` lists, which `protobase migration` keeps in `realtime.members` (`db/migrations/038_changes_relay.sql`).
   A platform that runs the relay, such as Protobase Cloud, gives its address and keys as `PROTOBASE_REALTIME_RELAY_*`;
   `protobase dev` runs one of its own, and `bun run doctor` takes them from `.env`.
 - **Live updates.** `.live()` on channels, direct messages, messages and reactions, with the jobs schema and change capture that
   `protobase migration` wrote (`db/migrations/008_jobs.sql` and `009_changes.sql`), tells each open page which records
-  changed, only of its own workspace and never their values: a message's change as a notice on its conversation's relay
+  changed, only of its own organization and never their values: a message's change as a notice on its conversation's relay
   channel, so it reaches only those the conversation does, and a reaction over the relay's live query of reactions. The
   conversation page reads the new messages through the API as its reader
   ([live updates](https://docs.protobase.net/reference/live/)). Attachments, written and deleted only with their
@@ -314,8 +313,8 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   with their presence and status. `delete: { unless: 'reply_count > 0' }` offers no Delete on a thread's first
   message while it has replies, as the database refuses it too. The page reads messages newest first by `sent_at`,
   through an index of each conversation's flow (`db/migrations/034_messages_by_time.sql`).
-- **Names from the workspace's members.** A message stores its author and mentions as user ids, which the
-  conversation page names from the members of the workspace, without their addresses, as it does the people `@`
+- **Names from the organization's members.** A message stores its author and mentions as user ids, which the
+  conversation page names from the members of the organization, without their addresses, as it does the people `@`
   lists.
 - **Details.** The conversation page's header links to the conversation's standard page, its address with
   `?standard=true`, read rather than a form with `.recordMode('read')`, where a channel's topic and who reads it, a
@@ -348,7 +347,7 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   `messages.created`, whoever wrote it, a reply in a thread too: it tells the people the message mentions, those
   `@channel` and `@here` reach, a direct message's other members, of a reply the others who wrote in its thread, and
   those who asked for every message (`told-of.ts`), never its author, of a private channel or direct message only its
-  members, and of those only the workspace's members whose roles read messages, since a notification shows the
+  members, and of those only the organization's members whose roles read messages, since a notification shows the
   message's start. Each reader's notification setting of the conversation decides what reaches them: the conversation
   page's `notifications` keeps it in `notification_settings` (`config/notification_settings/`), set from the bell in
   its header, and its `mentionGroups` keeps the groups a message mentions in `mentioned_groups`
@@ -368,7 +367,7 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   message's call rings its other people (`ring`) when that join starts it; a channel's rings no one. The page's header
   shows **Start call**, or "Call in progress · 2 · Join" while one goes on, and the page shows the call beside the
   messages, above them on a phone, while its address joins the call (`?call=join`). Ringing, its bell
-  entries, do not disturb, the guest links and their lobby page (`/-/call-guest`) are all Protobase's; a workspace's
+  entries, do not disturb, the guest links and their lobby page (`/-/call-guest`) are all Protobase's; an organization's
   owner or admin turns guest links off for it on the organization page ("Guest links to calls"), which revokes every
   live one. A peer-to-peer call holds 8 people at most, since each browser sends its media to every other: it is made
   for interviews and small team meetings, not a company all-hands. Calls are tested in Chromium and Firefox only.
@@ -379,9 +378,9 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
   every member's browser receives them.
 - **Records at their own address.** A channel is an ordinary record at `/channels/<id>` and a direct message at
   `/direct_messages/<id>`, each created with the standard form, so links and breadcrumbs work as for any record.
-- **The demo seed** (`seed/`) creates its people and workspace with Protobase's host functions (`createUser`,
+- **The demo seed** (`seed/`) creates its people and organization with Protobase's host functions (`createUser`,
   `createOrganization`, `addMember`) and writes the channels, the direct message and the messages in one transaction.
-  The reset (`seed/reset-demo-workspace.ts`) deletes the workspace's rows in that same transaction first, and schedules
+  The reset (`seed/reset-demo-organization.ts`) deletes the organization's rows in that same transaction first, and schedules
   the deletion of its files' stored bytes, which a delete in SQL does not.
 - **No API around the rules.** `apiKeys: false` keeps the PostgREST-compatible API and its realtime off, even with keys
   in the environment: they run under the tables' grants and row-level security, which these tables do not have, rather

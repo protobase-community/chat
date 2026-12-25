@@ -3,7 +3,7 @@ import { holdsMe, maxMembers, memberIds } from '../conversations/members'
 import { roles } from '../roles'
 
 /**
- * public.channels: a workspace's channels. Everyone in the workspace reads a public one; only its members a private one,
+ * public.channels: an organization's channels. Everyone in the organization reads a public one; only its members a private one,
  * whose creator is its first member and adds or takes off the others. Unique: (organization_id, name) of public ones.
  */
 export const channels = resource('channels')
@@ -17,7 +17,7 @@ export const channels = resource('channels')
     kind: f.enum(['public', 'private']).default('public').filterable().access({ update: () => false }),
     // A private channel's members, as user ids; the database adds its creator. Null for a public channel.
     member_ids: f.json().optional(),
-    // True on the workspace's #general, which the app opens at `/`; written only when the workspace starts.
+    // True on the organization's #general, which the app opens at `/`; written only when the organization starts.
     is_default: f.boolean().readOnly().optional().filterable(),
     author_id: f.text().readOnly(),
     created_at: f.timestamp().readOnly().dbDefault(),
@@ -26,7 +26,7 @@ export const channels = resource('channels')
   .tenant((r) => r.organization_id)
   .author((r) => r.author_id)
   .validate((channel) => {
-    if (channel.kind === 'public' && channel.member_ids != null) return [{ field: 'member_ids', message: 'A public channel has no member list: everyone in the workspace reads it' }]
+    if (channel.kind === 'public' && channel.member_ids != null) return [{ field: 'member_ids', message: 'A public channel has no member list: everyone in the organization reads it' }]
     if (channel.kind === 'private' && channel.member_ids != null && !memberIds(channel.member_ids)) {
       return [{ field: 'member_ids', message: `Pick at most ${maxMembers} members, by their user ids` }]
     }

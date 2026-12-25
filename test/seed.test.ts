@@ -2,7 +2,7 @@ import { loadProjectAuth } from '@protobase/cli/auth'
 import { createUser } from '@protobase/server'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { seedDemoWorkspace } from '../seed/demo-workspace'
+import { seedDemoOrganization } from '../seed/demo-organization'
 import { joinDeveloper } from '../seed/developer-member'
 import { messages, people } from '../seed/demo-data'
 import { root, throwawayDatabase } from './chat-server'
@@ -25,7 +25,7 @@ afterAll(async () => {
 
 const counts = async () => {
   const [row] = await sql`
-    select (select count(*)::int from auth."user") as users, array(select slug from auth.organization order by slug) as workspaces,
+    select (select count(*)::int from auth."user") as users, array(select slug from auth.organization order by slug) as organizations,
       (select count(*)::int from auth.member) as members, (select count(*)::int from public.channels) as channels,
       (select count(*)::int from public.direct_messages) as direct_messages, (select count(*)::int from public.messages) as messages`
   return row
@@ -34,25 +34,25 @@ const counts = async () => {
 describe('the demo seed', () => {
   it('waits for the developer’s own account, so no demo person becomes a superuser', async () => {
     const auth = await loadProjectAuth(root)
-    await expect(seedDemoWorkspace(auth, sql, new Date())).rejects.toThrow(/Create your own account first/)
+    await expect(seedDemoOrganization(auth, sql, new Date())).rejects.toThrow(/Create your own account first/)
   })
 
-  it('writes a workspace with #general, #random, the private #launch, a direct message, three people, the developer and their conversation, once', async () => {
+  it('writes an organization with #general, #random, the private #launch, a direct message, three people, the developer and their conversation, once', async () => {
     const auth = await loadProjectAuth(root)
     await createUser(auth, { email: 'dev@example.com', role: 'admin' })
-    const created = await seedDemoWorkspace(auth, sql, new Date())
+    const created = await seedDemoOrganization(auth, sql, new Date())
     expect(created.map((person) => person.email)).toEqual(Object.values(people).map((person) => person.email))
     await joinDeveloper(auth)
     const first = await counts()
-    // The demo workspace, beside the default organization the config names, which has no members.
-    expect(first).toEqual({ users: 4, workspaces: ['demo', 'main'], members: 4, channels: 3, direct_messages: 1, messages: messages.length })
+    // The demo organization, beside the default organization the config names, which has no members.
+    expect(first).toEqual({ users: 4, organizations: ['demo', 'main'], members: 4, channels: 3, direct_messages: 1, messages: messages.length })
 
-    expect(await seedDemoWorkspace(auth, sql, new Date())).toEqual([])
+    expect(await seedDemoOrganization(auth, sql, new Date())).toEqual([])
     await joinDeveloper(auth)
     expect(await counts()).toEqual(first)
   })
 
-  it('makes the developer the workspace’s admin and moderator, so their own account sees the members and moderates', async () => {
+  it('makes the developer the organization’s admin and moderator, so their own account sees the members and moderates', async () => {
     const [row] = await sql`
       select m.role, m.app_roles from auth.member m join auth."user" u on u.id = m.user_id join auth.organization o on o.id = m.organization_id
       where u.email = 'dev@example.com' and o.slug = 'demo'`

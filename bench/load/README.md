@@ -1,6 +1,6 @@
 # Load benchmark
 
-How the chat holds up with many people at once: 10,000 members in one workspace, of whom 1,000 are signed in, each
+How the chat holds up with many people at once: 10,000 members in one organization, of whom 1,000 are signed in, each
 holding a socket to the realtime relay as an open page does, and sending messages to public channels and direct
 messages. It measures how long each message takes from its post to every socket it reaches, and what the servers use
 meanwhile.
@@ -33,15 +33,15 @@ starts from an empty database and removes its containers and database at the end
   `pg_stat_statements` and the WAL every 5 seconds, what Postgres's processes wait on every 200 ms, and how long a
   fresh connection takes every second.
 
-`seed.ts` makes the workspace: an owner, the members, `member-1@load.test` onwards, and the public channels, #general
-and `room-2` onwards. Every public channel reaches the whole workspace, so a message there goes to every connected
+`seed.ts` makes the organization: an owner, the members, `member-1@load.test` onwards, and the public channels, #general
+and `room-2` onwards. Every public channel reaches the whole organization, so a message there goes to every connected
 client.
 
 ## Settings
 
 From the environment: `LOAD_MEMBERS` (10000), `LOAD_CHANNELS` (10 public channels), `LOAD_ACTIVE` (1000 clients)
 and `LOAD_RELAY_REQUEST_BYTES` (65536), the largest command the app may send the relay, which the platform sets by
-plan; 65536 is the starter plan's. The app sends the relay every member of the workspace with each message to a
+plan; 65536 is the starter plan's. The app sends the relay every member of the organization with each message to a
 public channel, about 350 KB for 10,000 members, so under the starter plan's limit those messages reach nobody; the
 runs so far used `4194304`. After `--`, the load generator's flags, for example:
 

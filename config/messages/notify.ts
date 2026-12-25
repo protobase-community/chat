@@ -28,15 +28,15 @@ const conversationOf = async (db: Db, message: Record<string, unknown>): Promise
 }
 
 /**
- * Those of `people`, or with `everyone` all, who may read the workspace's messages: its members, not banned, whose
+ * Those of `people`, or with `everyone` all, who may read the organization's messages: its members, not banned, whose
  * roles there, global and the membership's, grant `messages.read`. A superuser who is no member is left out, as the
  * composer never offers them.
  */
 const readersAmong = async (db: Db, organizationId: string, people: string[] | 'everyone') => {
   if (people !== 'everyone' && people.length === 0) return []
-  // The subscription works in no organization, so it reads every workspace's members and keeps to this one itself.
+  // The subscription works in no organization, so it reads every organization's members and keeps to this one itself.
   const rows = await db
-    .selectFrom(unscoped('a new message tells members of its own workspace only, which the query names', 'auth.member').as('member'))
+    .selectFrom(unscoped('a new message tells members of its own organization only, which the query names', 'auth.member').as('member'))
     .innerJoin('auth.user as user', 'user.id', 'member.user_id')
     .select(['user.id', 'user.role', 'member.app_roles'])
     .where('member.organization_id', '=', organizationId)
@@ -84,7 +84,7 @@ const threadWritersOf = async (db: Db, threadId: number, replyId: number) => {
  * hear: in a direct message its other members; in a channel those it mentions, everyone in it for `@channel` and those
  * online for `@here`, of a reply the others who wrote in its thread, and those who hear of every message. Never its
  * author, each person once, and only those who may read it, since the notification shows its start. A public channel's
- * people, the workspace's readers, are read only when the message mentions a group.
+ * people, the organization's readers, are read only when the message mentions a group.
  */
 export const notifyOfMessages = subscription('notifyOfMessages', {
   events: ['messages.created'],
@@ -94,8 +94,8 @@ export const notifyOfMessages = subscription('notifyOfMessages', {
     const conversation = await conversationOf(db, message)
     const threadId = message.thread_id == null ? null : Number(message.thread_id)
     const groups = groupsOf(message.mentioned_groups)
-    const workspaceReaders = conversation.memberIds == null && groups.length > 0 ? await readersAmong(db, organizationId, 'everyone') : null
-    const people = workspaceReaders ?? conversation.memberIds ?? []
+    const organizationReaders = conversation.memberIds == null && groups.length > 0 ? await readersAmong(db, organizationId, 'everyone') : null
+    const people = organizationReaders ?? conversation.memberIds ?? []
     const audience = {
       people,
       online: groups.includes('here') ? await onlineAmong(db, people) : [],
@@ -104,7 +104,7 @@ export const notifyOfMessages = subscription('notifyOfMessages', {
     }
     const reasons = toldOf({ author_id: String(message.author_id), mentions: ids(message.mentions), groups, threadId }, conversation, audience)
     const candidates = reasons.flatMap((group) => group.userIds)
-    const readers = new Set(workspaceReaders ?? (await readersAmong(db, organizationId, candidates)))
+    const readers = new Set(organizationReaders ?? (await readersAmong(db, organizationId, candidates)))
     const told = reasons.map((group) => ({ ...group, userIds: group.userIds.filter((id) => readers.has(id)) })).filter((group) => group.userIds.length > 0)
     if (told.length === 0) return
     const author = await db.selectFrom('auth.user').select('name').where('id', '=', String(message.author_id)).executeTakeFirstOrThrow()

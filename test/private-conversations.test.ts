@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { followRelay } from './relay'
-import { ana, ben, dan, makeWorkspaces, superuser } from './workspaces'
+import { ana, ben, dan, makeOrganizations, superuser } from './organizations'
 
 // Private channels and direct messages as the running app enforces them, against Postgres: only their members list,
 // read and post in them, through the API's access rules. Ana, Ben and Dan share Northwind; Dan is in neither.
@@ -38,10 +38,10 @@ beforeAll(async () => {
   database = await throwawayDatabase()
   // Keys in the environment would turn on the compatible API and its realtime, unless the config keeps them off.
   chat = await startChat(database.databaseUrl, { PROTOBASE_PUBLISHABLE_KEY: 'sb_publishable_chat_test_key', PROTOBASE_SECRET_KEY: 'sb_secret_chat_test_key' })
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan), superuser: await workspaces.as(superuser) }
-  ids = workspaces.ids
-  general = workspaces.general.northwind
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan), superuser: await organizations.as(superuser) }
+  ids = organizations.ids
+  general = organizations.general.northwind
 }, 180_000)
 
 afterAll(async () => {
@@ -92,7 +92,7 @@ describe('a private channel', () => {
     expect(answer.status).toBeLessThan(500)
   })
 
-  it('keeps its member list, which the realtime relay would read as the whole workspace without one', async () => {
+  it('keeps its member list, which the realtime relay would read as the whole organization without one', async () => {
     const answer = await change(`/channels/${plans.id}`, 'ana', { member_ids: null })
     expect(answer.status).toBeGreaterThanOrEqual(400)
     expect(answer.status).toBeLessThan(500)

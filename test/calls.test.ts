@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { callUrl, type CallResource } from '../config/conversations/call-address'
 import { upgradeStatus } from './call-upgrade'
 import { startChat, throwawayDatabase } from './chat-server'
-import { ana, ben, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, dan, makeOrganizations } from './organizations'
 
 // Who joins a conversation's call, as the running app decides it against Postgres: the conversations' call functions admit only
 // someone who reads the conversation. Ana and Ben share a private channel and a direct message; Dan, in the same
-// workspace, is in neither.
+// organization, is in neither.
 
 type Headers = Record<string, string>
 let chat: Awaited<ReturnType<typeof startChat>>
@@ -26,11 +26,11 @@ const joinStatus = (resource: CallResource, key: number | string, headers: Heade
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan) }
-  plans = await create('/channels', people.ana, { name: 'plans', kind: 'private', member_ids: [workspaces.ids.ben] })
-  general = { id: workspaces.general.northwind }
-  direct = await create('/direct_messages', people.ana, { member_ids: [workspaces.ids.ben] })
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan) }
+  plans = await create('/channels', people.ana, { name: 'plans', kind: 'private', member_ids: [organizations.ids.ben] })
+  general = { id: organizations.general.northwind }
+  direct = await create('/direct_messages', people.ana, { member_ids: [organizations.ids.ben] })
 }, 180_000)
 
 afterAll(async () => {
@@ -46,7 +46,7 @@ describe("a conversation's call", () => {
     expect(await joinStatus('channels', 999_999, people.dan)).toBe(404)
   })
 
-  it('lets everyone in the workspace join a public channel’s call', async () => {
+  it('lets everyone in the organization join a public channel’s call', async () => {
     expect(await joinStatus('channels', general.id, people.dan)).toBe(101)
   })
 

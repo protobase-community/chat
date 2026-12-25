@@ -6,7 +6,7 @@ import { maxFileBytes } from './limits'
 /**
  * public.attachments: a file shared in a message, stored with Protobase's private file storage. Only those who read the
  * message list it or get its download link, so a private conversation's files stay with its members; only the message's
- * author adds one, which the database's foreign key holds, and none changes. Its author, or a workspace's moderator,
+ * author adds one, which the database's foreign key holds, and none changes. Its author, or an organization's moderator,
  * takes it back, which the chat does only together with the message: the database keeps a message holding text or a
  * file. It is written and deleted with its message, so it is not live: the chat reads a message's files when the
  * message shows.

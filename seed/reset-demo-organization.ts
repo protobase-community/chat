@@ -1,24 +1,34 @@
 import type postgres from 'postgres'
 import type { AdminAuth } from '@protobase/server'
 import { allOrganizations } from './all-pages'
-import { workspace } from './demo-data'
+import { demoOrganization } from './demo-data'
 import { resetDemoMembers } from './demo-members'
-import { seedDemoWorkspace } from './demo-workspace'
+import { seedDemoOrganization } from './demo-organization'
 
 /**
- * Returns the demo workspace to the seed's state: every message, thread, reaction, file, read position, notification setting,
+ * Returns the demo organization to the seed's state: every message, thread, reaction, file, read position, notification setting,
  * channel and direct message in it goes, visitors' and the seed's alike, and the seed writes its own again, as of `now`, in the
- * same transaction, so nobody sees the workspace empty. Its members go back to the seed's people, with the seed's roles:
- * anyone else leaves it, the developer's own account too. Other workspaces and every account stay as they are.
+ * same transaction, so nobody sees the organization empty. Its name and members go back to the seed's defaults:
+ * anyone else leaves it, the developer's own account too. Other organizations and every account stay as they are.
  * `deleteFiles` gets the stored files of the attachments it took, once that has committed:
  * SQL schedules no file's deletion, as the API does.
  * Answers the passwords of the demo people it created, as the seed does.
  */
-export const resetDemoWorkspace = async (auth: AdminAuth, sql: postgres.Sql, now: Date, deleteFiles: (files: string[]) => Promise<void>) => {
-  const existing = (await allOrganizations(auth)).find((organization) => organization.slug === workspace.slug)
-  if (existing) await resetDemoMembers(auth, existing.members)
+export const resetDemoOrganization = async (auth: AdminAuth, sql: postgres.Sql, now: Date, deleteFiles: (files: string[]) => Promise<void>) => {
+  const existing = (await allOrganizations(auth)).find((organization) => organization.slug === demoOrganization.slug)
+  if (existing) {
+    await resetDemoMembers(auth, existing.members)
+    if (existing.name !== demoOrganization.name) {
+      const { adapter } = await auth.$context
+      await adapter.update({
+        model: 'organization',
+        where: [{ field: 'id', value: existing.id }],
+        update: { name: demoOrganization.name },
+      })
+    }
+  }
   let files: string[] = []
-  const created = await seedDemoWorkspace(auth, sql, now, async (tx, organizationId) => {
+  const created = await seedDemoOrganization(auth, sql, now, async (tx, organizationId) => {
     await tx`delete from public.reactions where organization_id = ${organizationId}`
     await tx`delete from public.read_positions where organization_id = ${organizationId}`
     await tx`delete from public.notification_settings where organization_id = ${organizationId}`

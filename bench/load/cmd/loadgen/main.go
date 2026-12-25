@@ -1,4 +1,4 @@
-// Command loadgen simulates the active members of the load benchmark's workspace: it signs each in, opens direct
+// Command loadgen simulates the active members of the load benchmark's organization: it signs each in, opens direct
 // messages between them, connects each to the realtime relay and has them send messages at a rising, then steady rate,
 // recording when each message was sent and when it reached each client. See bench/load/README.md.
 package main

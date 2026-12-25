@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
-import { ana, ben, cara, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, cara, dan, makeOrganizations } from './organizations'
 
 // Message search as the running app serves it, against Postgres: the messages API's `search(...)`, which the top bar's
 // search and the messages list send, finds a message by the words of its body, only in the conversations its reader
@@ -36,10 +36,10 @@ const found = async (who: Who, text: string) => (await search(who, text)).map((m
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), cara: await workspaces.as(cara), dan: await workspaces.as(dan) }
-  ids = workspaces.ids
-  general = workspaces.general.northwind
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), cara: await organizations.as(cara), dan: await organizations.as(dan) }
+  ids = organizations.ids
+  general = organizations.general.northwind
 }, 180_000)
 
 afterAll(async () => {

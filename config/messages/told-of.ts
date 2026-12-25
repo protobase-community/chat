@@ -21,7 +21,7 @@ export type NewMessage = { author_id: string; mentions: string[]; groups: Mentio
 
 /**
  * Who might hear of a message besides those it names: `people`, the conversation's, whom `@channel` reaches (in a public
- * channel the workspace's, read only when the message mentions a group); `online`, those of them `@here` reaches;
+ * channel the organization's, read only when the message mentions a group); `online`, those of them `@here` reaches;
  * `threadWriters`, the others who wrote in a reply's thread; and `settings`, each person's who changed theirs.
  */
 export type Audience = { people: string[]; online: string[]; threadWriters: string[]; settings: Map<string, NotificationSetting> }

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { followRelay } from './relay'
-import { ana, ben, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, dan, makeOrganizations } from './organizations'
 
 // Replies in threads as the running app enforces them, against Postgres: a reply is in its thread, of its thread's own
 // conversation and out of its flow, read and written only by those who read the conversation, counted on the thread's
@@ -37,10 +37,10 @@ const read = async (who: Who, id: number) => (await api(`/messages/${id}`, peopl
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan) }
-  ids = workspaces.ids
-  general = { id: workspaces.general.northwind }
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan) }
+  ids = organizations.ids
+  general = { id: organizations.general.northwind }
   plans = await created(await api('/channels', people.ana, { method: 'POST', body: JSON.stringify({ name: 'plans', kind: 'private', member_ids: [ids.ben] }) }))
 }, 180_000)
 

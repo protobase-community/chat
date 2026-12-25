@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { followRelay } from './relay'
-import { ana, ben, dan, makeWorkspaces } from './workspaces'
+import { ana, ben, dan, makeOrganizations } from './organizations'
 
 // The direct messages' sidebar marks, as the running app works them out for the reader, against Postgres: a one-to-one
 // conversation names its other person, and a group says its other people's presence and status. Ana, Ben and Dan
@@ -34,9 +34,9 @@ const ownPresence = async (who: Who) => {
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), dan: await workspaces.as(dan) }
-  ids = workspaces.ids
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), dan: await organizations.as(dan) }
+  ids = organizations.ids
 }, 180_000)
 
 afterAll(async () => {

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startChat, throwawayDatabase } from './chat-server'
 import { followRelay } from './relay'
-import { ana, ben, cara, makeWorkspaces } from './workspaces'
+import { ana, ben, cara, makeOrganizations } from './organizations'
 
-// The chat's rules as the running app enforces them, against Postgres: who a message is from, which workspace sees
+// The chat's rules as the running app enforces them, against Postgres: who a message is from, which organization sees
 // what, which channel a message may go into, and who hears of a new one.
 
 type Headers = Record<string, string>
@@ -21,11 +21,11 @@ const post = (path: string, headers: Headers, body: unknown) => api(path, header
 beforeAll(async () => {
   database = await throwawayDatabase()
   chat = await startChat(database.databaseUrl)
-  const workspaces = await makeWorkspaces(database.databaseUrl, chat.url)
-  people = { ana: await workspaces.as(ana), ben: await workspaces.as(ben), cara: await workspaces.as(cara) }
-  ids = workspaces.ids
-  general = workspaces.general.northwind
-  southwindGeneral = workspaces.general.southwind
+  const organizations = await makeOrganizations(database.databaseUrl, chat.url)
+  people = { ana: await organizations.as(ana), ben: await organizations.as(ben), cara: await organizations.as(cara) }
+  ids = organizations.ids
+  general = organizations.general.northwind
+  southwindGeneral = organizations.general.southwind
 }, 180_000)
 
 afterAll(async () => {
@@ -65,13 +65,13 @@ describe('a message', () => {
     }
   })
 
-  it('goes only into a channel of its own workspace that exists', async () => {
+  it('goes only into a channel of its own organization that exists', async () => {
     expect((await post('/messages', people.cara, { channel_id: general, body: 'Hi from Southwind', mentions: [] })).status).toBe(403)
     expect((await post('/messages', people.ana, { channel_id: 999_999, body: 'Into nothing', mentions: [] })).status).toBe(403)
   })
 })
 
-describe('another workspace', () => {
+describe('another organization', () => {
   it('neither lists nor reads the channels and messages', async () => {
     const channels = await (await api('/channels', people.cara)).json()
     expect(channels.items.map((channel: { id: number }) => channel.id)).toEqual([southwindGeneral])
@@ -104,7 +104,7 @@ describe('the PostgREST-compatible API', () => {
 })
 
 describe('the realtime relay', () => {
-  it('tells the whole workspace of a new message in a public channel, with its mentions, and no one else', async () => {
+  it('tells the whole organization of a new message in a public channel, with its mentions, and no one else', async () => {
     const bens = await followRelay(chat.url, people.ben)
     const caras = await followRelay(chat.url, people.cara)
     expect(await bens.member(`channels/${general}`)).toBe(true)

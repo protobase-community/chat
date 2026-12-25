@@ -4,7 +4,7 @@ import { roles } from '../roles'
 /**
  * public.presences: whether each person is online, away or offline, over all their devices, and since when, as the
  * realtime relay reports it (`realtime.relay.presence` in protobase.config.ts). Only the relay writes it. Someone reads
- * their own record alone: nothing here says who shares a workspace, so the others' presence reaches a page as the relay
+ * their own record alone: nothing here says who shares an organization, so the others' presence reaches a page as the relay
  * tells it of their changes.
  */
 export const presences = resource('presences')

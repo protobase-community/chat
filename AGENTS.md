@@ -17,7 +17,7 @@ team chat's channels and messages.
 ## Never touch
 
 - Sign-in, accounts and the `auth` schema, by hand: only the migrations Protobase writes change it. `auth/hooks.ts`
-  holds only the app's hooks on sign-in's events, which write the app's own tables, such as the #general a new workspace
+  holds only the app's hooks on sign-in's events, which write the app's own tables, such as the #general a new organization
   starts with.
 - `.github/workflows/`.
 

@@ -1,14 +1,14 @@
 import { loadProjectAuth } from '@protobase/cli/auth'
-import { addMember, createOrganization, createUser, removeMember, setMemberRoles, type AdminAuth } from '@protobase/server'
+import { addMember, createOrganization, createUser, organizationByKey, removeMember, setMemberRoles, type AdminAuth } from '@protobase/server'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { seedDemoWorkspace } from '../seed/demo-workspace'
+import { seedDemoOrganization } from '../seed/demo-organization'
 import { joinDeveloper } from '../seed/developer-member'
-import { resetDemoWorkspace } from '../seed/reset-demo-workspace'
+import { resetDemoOrganization } from '../seed/reset-demo-organization'
 import { root, throwawayDatabase } from './chat-server'
 
-// The demo reset against Postgres: what a visitor wrote in the demo workspace goes, the seed's conversation comes back
-// as it was, and another workspace keeps everything.
+// The demo reset against Postgres: what a visitor wrote in the demo organization goes, the seed's conversation comes back
+// as it was, and another organization keeps everything.
 
 let database: Awaited<ReturnType<typeof throwawayDatabase>>
 let sql: postgres.Sql
@@ -21,7 +21,9 @@ beforeAll(async () => {
   sql = postgres(database.databaseUrl, { max: 1, onnotice: () => {} })
   auth = await loadProjectAuth(root)
   await createUser(auth, { email: 'dev@example.com', role: 'admin' })
-  await seedDemoWorkspace(auth, sql, today)
+  await createUser(auth, { email: 'maya@example.com', name: 'Maya' })
+  await createOrganization(auth, { name: 'Old demo name', slug: 'demo', owner: 'maya@example.com' })
+  await seedDemoOrganization(auth, sql, today)
   await joinDeveloper(auth)
 }, 120_000)
 
@@ -40,7 +42,7 @@ const userId = async (email: string) => {
   return row!.id
 }
 
-/** The demo workspace's conversations as the chat shows them, without the ids a reset renumbers. */
+/** The demo organization's conversations as the chat shows them, without the ids a reset renumbers. */
 const demoState = async () => {
   const organization = await organizationId('demo')
   const channels = await sql`
@@ -65,8 +67,8 @@ const demoState = async () => {
   return { channels, directMessages, messages, members, others }
 }
 
-/** Every chat row of another workspace, ids included. */
-const workspaceRows = async (organization: string) => ({
+/** Every chat row of another organization, ids included. */
+const organizationRows = async (organization: string) => ({
   channels: await sql`select * from public.channels where organization_id = ${organization} order by id`,
   messages: await sql`select * from public.messages where organization_id = ${organization} order by id`,
   reactions: await sql`select * from public.reactions where organization_id = ${organization} order by id`,
@@ -76,16 +78,17 @@ const workspaceRows = async (organization: string) => ({
 describe('the demo reset', () => {
   let seeded: Omit<Awaited<ReturnType<typeof demoState>>, 'members'> & { members: unknown[] }
   let southwind: string
-  let southwindRows: Awaited<ReturnType<typeof workspaceRows>>
+  let southwindRows: Awaited<ReturnType<typeof organizationRows>>
   const taken: string[][] = []
-  const reset = () => resetDemoWorkspace(auth, sql, today, async (files) => void taken.push(files))
+  const reset = () => resetDemoOrganization(auth, sql, today, async (files) => void taken.push(files))
+  let demo: string
 
   beforeAll(async () => {
     // The seed's own state, which the local seed's developer is no part of.
     const state = await demoState()
     seeded = { ...state, members: state.members.filter((member) => member.email !== 'dev@example.com') }
 
-    // Another workspace, with its #general, a message, a reaction and a read position of its own.
+    // Another organization, with its #general, a message, a reaction and a read position of its own.
     await createUser(auth, { email: 'cara@example.com', name: 'Cara Lindqvist', password: 'a-long-password-1' })
     await createOrganization(auth, { name: 'Southwind', slug: 'southwind', owner: 'cara@example.com' })
     southwind = await organizationId('southwind')
@@ -100,11 +103,11 @@ describe('the demo reset', () => {
       await tx`
         insert into public.read_positions (organization_id, user_id, channel_id, last_read_id) values (${southwind}, ${cara}, ${channel!.id}, ${message!.id})`
     })
-    southwindRows = await workspaceRows(southwind)
+    southwindRows = await organizationRows(southwind)
 
     // A visitor signed in as Maya: a channel and a message of their own, a file, a reply, a reaction, an edit, a read
-    // position and a notification setting in the demo workspace.
-    const demo = await organizationId('demo')
+    // position and a notification setting in the demo organization.
+    demo = await organizationId('demo')
     const maya = await userId('maya@example.com')
     await sql.begin(async (tx) => {
       await tx`set local changes.capture = 'off'`
@@ -138,12 +141,14 @@ describe('the demo reset', () => {
   }, 60_000)
 
   it('takes a visitor’s message, channel, reaction, file, read position and notification setting, and puts the seed’s conversation back', async () => {
+    expect(await organizationByKey(auth, 'demo')).toMatchObject({ name: 'Old demo name' })
     expect(await reset()).toEqual([])
+    expect(await organizationByKey(auth, 'demo')).toMatchObject({ id: demo, name: 'Demo', slug: 'demo' })
     expect(await demoState()).toEqual(seeded)
     expect(seeded.others).toEqual({ reactions: 0, read_positions: 0, notification_settings: 0, attachments: 0 })
   })
 
-  it('leaves only the seed’s people in the workspace, with the seed’s roles', async () => {
+  it('leaves only the seed’s people in the organization, with the seed’s roles', async () => {
     expect((await demoState()).members).toEqual([
       { email: 'lena@example.com', role: 'member', app_roles: ['participant'] },
       { email: 'maya@example.com', role: 'owner', app_roles: ['participant', 'moderator'] },
@@ -161,7 +166,7 @@ describe('the demo reset', () => {
     expect(taken.at(-1)).toEqual([])
   })
 
-  it('leaves another workspace as it was', async () => {
-    expect(await workspaceRows(southwind)).toEqual(southwindRows)
+  it('leaves another organization as it was', async () => {
+    expect(await organizationRows(southwind)).toEqual(southwindRows)
   })
 })

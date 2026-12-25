@@ -4,7 +4,7 @@ import config from '../protobase.config'
 const organizations = config.auth ? config.auth.organizations : undefined
 const roles = config.auth ? config.auth.roles : undefined
 
-describe('workspace invitations', () => {
+describe('organization invitations', () => {
   it('are offered in the sidebar to owners and admins', () => {
     expect(organizations).toMatchObject({ sidebarInvite: true })
   })
