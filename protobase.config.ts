@@ -5,6 +5,7 @@ import { defineConfig } from '@protobase/config'
 export default defineConfig({
   name: 'Chat',
   auth: {
+    mcp: true,
     // `admin` is the superuser, in every organization; `participant` is held per organization, given with each invitation, and
     // `moderator` too, which an organization's creator holds and gives to its admins: it deletes anyone's messages there, and
     // gives `participant` without holding it, so an admin who is only a moderator invites people who read and write.
@@ -24,6 +25,19 @@ export default defineConfig({
       sidebarInvite: true,
       invitationAppRoles: ['participant'],
     },
+  },
+  // The approval form lists up to 50 operations.
+  maxBatchOperations: 50,
+  mcpEndpoint: {
+    sql: false,
+    writes: { resources: ['messages', 'reactions'] },
+    instructions: [
+      'List messages by channel_id or direct_message_id. For recent messages add sent_at >= "<timestamp>" to the filter and use order_by "sent_at asc, id asc". Request body and author_id.',
+      'A reply’s thread_id identifies the first message. Read that message by key and filter replies with thread_id = its id.',
+      'For personal mentions, request reader_id from any visible message, then filter messages with mentions:"<reader_id>".',
+      'Resolve author_id and mentions to names in one list_records call on chat_people with in(user_id, "<id>", ...) and fields user_id and name.',
+      'To post a reply, use the same channel_id or direct_message_id as the first message and set thread_id to its id.',
+    ].join(' '),
   },
   // No PostgREST-compatible API: it runs under the tables' row-level security, which these tables do not have, rather
   // than the resources' access rules, so a key set in the environment must not turn it on.

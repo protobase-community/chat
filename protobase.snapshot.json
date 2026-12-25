@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.153.6",
+  "protobaseVersion": "0.158.0",
   "endsAt": {
-    "id": "e45ffd89-81ef-4b7c-b175-c1881e811150",
+    "id": "f1e8adfd-ee50-4f54-b1d2-269c03c4fdfe",
     "after": "67f02d0c-3cea-4a63-b99f-0e587465b80b"
   },
-  "modelHash": "c10d7c9120b5cb0184ea19844edf578a9f54bc877ae3a7b7755deda88fd9bba4",
+  "modelHash": "374b19eba2ed64ee5ecba72f2bd22eee5c20f15c812c40cf2222712f95d2f2eb",
   "model": {
     "auth": {
       "schema": "auth",
@@ -301,6 +301,186 @@
               }
             }
           }
+        },
+        "mcp": {
+          "lastStep": 2,
+          "tables": {
+            "oauth_client": {
+              "name": "oauth_client",
+              "scope": "global",
+              "columns": {
+                "client_id": "client_id",
+                "client_secret": "client_secret",
+                "client_discovery_id": "client_discovery_id",
+                "disabled": "disabled",
+                "skip_consent": "skip_consent",
+                "enable_end_session": "enable_end_session",
+                "subject_type": "subject_type",
+                "scopes": "scopes",
+                "client_credentials_scopes": "client_credentials_scopes",
+                "user_id": "user_id",
+                "created_at": "created_at",
+                "updated_at": "updated_at",
+                "name": "name",
+                "uri": "uri",
+                "icon": "icon",
+                "contacts": "contacts",
+                "tos": "tos",
+                "policy": "policy",
+                "software_id": "software_id",
+                "software_version": "software_version",
+                "software_statement": "software_statement",
+                "redirect_uris": "redirect_uris",
+                "post_logout_redirect_uris": "post_logout_redirect_uris",
+                "backchannel_logout_uri": "backchannel_logout_uri",
+                "backchannel_logout_session_required": "backchannel_logout_session_required",
+                "token_endpoint_auth_method": "token_endpoint_auth_method",
+                "application_type": "application_type",
+                "jwks": "jwks",
+                "jwks_uri": "jwks_uri",
+                "grant_types": "grant_types",
+                "response_types": "response_types",
+                "require_pkce": "require_pkce",
+                "dpop_bound_access_tokens": "dpop_bound_access_tokens",
+                "reference_id": "reference_id",
+                "metadata": "metadata"
+              },
+              "indexes": {
+                "oauth_client_user_id_idx": "oauth_client_user_id_idx"
+              }
+            },
+            "oauth_resource": {
+              "name": "oauth_resource",
+              "scope": "global",
+              "columns": {
+                "identifier": "identifier",
+                "name": "name",
+                "access_token_ttl": "access_token_ttl",
+                "refresh_token_ttl": "refresh_token_ttl",
+                "signing_algorithm": "signing_algorithm",
+                "signing_key_id": "signing_key_id",
+                "allowed_scopes": "allowed_scopes",
+                "custom_claims": "custom_claims",
+                "dpop_bound_access_tokens_required": "dpop_bound_access_tokens_required",
+                "disabled": "disabled",
+                "created_at": "created_at",
+                "updated_at": "updated_at",
+                "policy_version": "policy_version",
+                "metadata": "metadata"
+              },
+              "indexes": {}
+            },
+            "oauth_client_resource": {
+              "name": "oauth_client_resource",
+              "scope": "global",
+              "columns": {
+                "client_id": "client_id",
+                "resource_id": "resource_id",
+                "metadata": "metadata",
+                "created_at": "created_at"
+              },
+              "indexes": {
+                "oauth_client_resource_client_id_idx": "oauth_client_resource_client_id_idx",
+                "oauth_client_resource_resource_id_idx": "oauth_client_resource_resource_id_idx",
+                "oauth_client_resource_client_id_resource_id_uidx": "oauth_client_resource_client_id_resource_id_uidx"
+              }
+            },
+            "oauth_refresh_token": {
+              "name": "oauth_refresh_token",
+              "scope": "global",
+              "columns": {
+                "token": "token",
+                "client_id": "client_id",
+                "session_id": "session_id",
+                "user_id": "user_id",
+                "reference_id": "reference_id",
+                "authorization_code_id": "authorization_code_id",
+                "resources": "resources",
+                "requested_user_info_claims": "requested_user_info_claims",
+                "expires_at": "expires_at",
+                "created_at": "created_at",
+                "revoked": "revoked",
+                "rotated_at": "rotated_at",
+                "rotation_replay_response": "rotation_replay_response",
+                "rotation_replay_expires_at": "rotation_replay_expires_at",
+                "auth_time": "auth_time",
+                "confirmation": "confirmation",
+                "scopes": "scopes"
+              },
+              "indexes": {
+                "oauth_refresh_token_client_id_idx": "oauth_refresh_token_client_id_idx",
+                "oauth_refresh_token_session_id_idx": "oauth_refresh_token_session_id_idx",
+                "oauth_refresh_token_user_id_idx": "oauth_refresh_token_user_id_idx",
+                "oauth_refresh_token_authorization_code_id_idx": "oauth_refresh_token_authorization_code_id_idx"
+              }
+            },
+            "oauth_access_token": {
+              "name": "oauth_access_token",
+              "scope": "global",
+              "columns": {
+                "token": "token",
+                "client_id": "client_id",
+                "session_id": "session_id",
+                "user_id": "user_id",
+                "reference_id": "reference_id",
+                "authorization_code_id": "authorization_code_id",
+                "resources": "resources",
+                "requested_user_info_claims": "requested_user_info_claims",
+                "refresh_id": "refresh_id",
+                "expires_at": "expires_at",
+                "created_at": "created_at",
+                "revoked": "revoked",
+                "confirmation": "confirmation",
+                "scopes": "scopes"
+              },
+              "indexes": {
+                "oauth_access_token_client_id_idx": "oauth_access_token_client_id_idx",
+                "oauth_access_token_session_id_idx": "oauth_access_token_session_id_idx",
+                "oauth_access_token_user_id_idx": "oauth_access_token_user_id_idx",
+                "oauth_access_token_authorization_code_id_idx": "oauth_access_token_authorization_code_id_idx",
+                "oauth_access_token_refresh_id_idx": "oauth_access_token_refresh_id_idx"
+              }
+            },
+            "oauth_consent": {
+              "name": "oauth_consent",
+              "scope": "global",
+              "columns": {
+                "client_id": "client_id",
+                "user_id": "user_id",
+                "reference_id": "reference_id",
+                "resources": "resources",
+                "requested_user_info_claims": "requested_user_info_claims",
+                "scopes": "scopes",
+                "created_at": "created_at",
+                "updated_at": "updated_at"
+              },
+              "indexes": {
+                "oauth_consent_client_id_idx": "oauth_consent_client_id_idx",
+                "oauth_consent_user_id_idx": "oauth_consent_user_id_idx"
+              }
+            },
+            "oauth_client_assertion": {
+              "name": "oauth_client_assertion",
+              "scope": "global",
+              "columns": {
+                "expires_at": "expires_at"
+              },
+              "indexes": {}
+            },
+            "session_audience": {
+              "name": "session_audience",
+              "scope": "global",
+              "columns": {
+                "session_id": "session_id",
+                "audience": "audience",
+                "subject": "subject",
+                "created_at": "created_at"
+              },
+              "indexes": {
+                "session_audience_session_id_audience_uidx": "session_audience_session_id_audience_uidx"
+              }
+            }
+          }
         }
       }
     },
@@ -545,174 +725,6 @@
           }
         },
         {
-          "module": "mcp",
-          "step": 1,
-          "tables": {
-            "oauth_client": {
-              "name": "oauth_client",
-              "scope": "global",
-              "columns": {
-                "client_id": "client_id",
-                "client_secret": "client_secret",
-                "client_discovery_id": "client_discovery_id",
-                "disabled": "disabled",
-                "skip_consent": "skip_consent",
-                "enable_end_session": "enable_end_session",
-                "subject_type": "subject_type",
-                "scopes": "scopes",
-                "client_credentials_scopes": "client_credentials_scopes",
-                "user_id": "user_id",
-                "created_at": "created_at",
-                "updated_at": "updated_at",
-                "name": "name",
-                "uri": "uri",
-                "icon": "icon",
-                "contacts": "contacts",
-                "tos": "tos",
-                "policy": "policy",
-                "software_id": "software_id",
-                "software_version": "software_version",
-                "software_statement": "software_statement",
-                "redirect_uris": "redirect_uris",
-                "post_logout_redirect_uris": "post_logout_redirect_uris",
-                "backchannel_logout_uri": "backchannel_logout_uri",
-                "backchannel_logout_session_required": "backchannel_logout_session_required",
-                "token_endpoint_auth_method": "token_endpoint_auth_method",
-                "application_type": "application_type",
-                "jwks": "jwks",
-                "jwks_uri": "jwks_uri",
-                "grant_types": "grant_types",
-                "response_types": "response_types",
-                "require_pkce": "require_pkce",
-                "dpop_bound_access_tokens": "dpop_bound_access_tokens",
-                "reference_id": "reference_id",
-                "metadata": "metadata"
-              },
-              "indexes": {
-                "oauth_client_user_id_idx": "oauth_client_user_id_idx"
-              }
-            },
-            "oauth_resource": {
-              "name": "oauth_resource",
-              "scope": "global",
-              "columns": {
-                "identifier": "identifier",
-                "name": "name",
-                "access_token_ttl": "access_token_ttl",
-                "refresh_token_ttl": "refresh_token_ttl",
-                "signing_algorithm": "signing_algorithm",
-                "signing_key_id": "signing_key_id",
-                "allowed_scopes": "allowed_scopes",
-                "custom_claims": "custom_claims",
-                "dpop_bound_access_tokens_required": "dpop_bound_access_tokens_required",
-                "disabled": "disabled",
-                "created_at": "created_at",
-                "updated_at": "updated_at",
-                "policy_version": "policy_version",
-                "metadata": "metadata"
-              },
-              "indexes": {}
-            },
-            "oauth_client_resource": {
-              "name": "oauth_client_resource",
-              "scope": "global",
-              "columns": {
-                "client_id": "client_id",
-                "resource_id": "resource_id",
-                "metadata": "metadata",
-                "created_at": "created_at"
-              },
-              "indexes": {
-                "oauth_client_resource_client_id_idx": "oauth_client_resource_client_id_idx",
-                "oauth_client_resource_resource_id_idx": "oauth_client_resource_resource_id_idx",
-                "oauth_client_resource_client_id_resource_id_uidx": "oauth_client_resource_client_id_resource_id_uidx"
-              }
-            },
-            "oauth_refresh_token": {
-              "name": "oauth_refresh_token",
-              "scope": "global",
-              "columns": {
-                "token": "token",
-                "client_id": "client_id",
-                "session_id": "session_id",
-                "user_id": "user_id",
-                "reference_id": "reference_id",
-                "authorization_code_id": "authorization_code_id",
-                "resources": "resources",
-                "requested_user_info_claims": "requested_user_info_claims",
-                "expires_at": "expires_at",
-                "created_at": "created_at",
-                "revoked": "revoked",
-                "rotated_at": "rotated_at",
-                "rotation_replay_response": "rotation_replay_response",
-                "rotation_replay_expires_at": "rotation_replay_expires_at",
-                "auth_time": "auth_time",
-                "confirmation": "confirmation",
-                "scopes": "scopes"
-              },
-              "indexes": {
-                "oauth_refresh_token_client_id_idx": "oauth_refresh_token_client_id_idx",
-                "oauth_refresh_token_session_id_idx": "oauth_refresh_token_session_id_idx",
-                "oauth_refresh_token_user_id_idx": "oauth_refresh_token_user_id_idx",
-                "oauth_refresh_token_authorization_code_id_idx": "oauth_refresh_token_authorization_code_id_idx"
-              }
-            },
-            "oauth_access_token": {
-              "name": "oauth_access_token",
-              "scope": "global",
-              "columns": {
-                "token": "token",
-                "client_id": "client_id",
-                "session_id": "session_id",
-                "user_id": "user_id",
-                "reference_id": "reference_id",
-                "authorization_code_id": "authorization_code_id",
-                "resources": "resources",
-                "requested_user_info_claims": "requested_user_info_claims",
-                "refresh_id": "refresh_id",
-                "expires_at": "expires_at",
-                "created_at": "created_at",
-                "revoked": "revoked",
-                "confirmation": "confirmation",
-                "scopes": "scopes"
-              },
-              "indexes": {
-                "oauth_access_token_client_id_idx": "oauth_access_token_client_id_idx",
-                "oauth_access_token_session_id_idx": "oauth_access_token_session_id_idx",
-                "oauth_access_token_user_id_idx": "oauth_access_token_user_id_idx",
-                "oauth_access_token_authorization_code_id_idx": "oauth_access_token_authorization_code_id_idx",
-                "oauth_access_token_refresh_id_idx": "oauth_access_token_refresh_id_idx"
-              }
-            },
-            "oauth_consent": {
-              "name": "oauth_consent",
-              "scope": "global",
-              "columns": {
-                "client_id": "client_id",
-                "user_id": "user_id",
-                "reference_id": "reference_id",
-                "resources": "resources",
-                "requested_user_info_claims": "requested_user_info_claims",
-                "scopes": "scopes",
-                "created_at": "created_at",
-                "updated_at": "updated_at"
-              },
-              "indexes": {
-                "oauth_consent_client_id_idx": "oauth_consent_client_id_idx",
-                "oauth_consent_user_id_idx": "oauth_consent_user_id_idx"
-              }
-            },
-            "oauth_client_assertion": {
-              "name": "oauth_client_assertion",
-              "scope": "global",
-              "columns": {
-                "expires_at": "expires_at"
-              },
-              "indexes": {}
-            }
-          }
-        },
-        {
           "module": "personal_access_tokens",
           "step": 1,
           "tables": {
@@ -835,6 +847,128 @@
       "auth.member.user_id",
       "auth.member_organization_id_idx",
       "auth.member_user_id_idx",
+      "auth.oauth_access_token",
+      "auth.oauth_access_token.authorization_code_id",
+      "auth.oauth_access_token.client_id",
+      "auth.oauth_access_token.confirmation",
+      "auth.oauth_access_token.created_at",
+      "auth.oauth_access_token.expires_at",
+      "auth.oauth_access_token.id",
+      "auth.oauth_access_token.reference_id",
+      "auth.oauth_access_token.refresh_id",
+      "auth.oauth_access_token.requested_user_info_claims",
+      "auth.oauth_access_token.resources",
+      "auth.oauth_access_token.revoked",
+      "auth.oauth_access_token.scopes",
+      "auth.oauth_access_token.session_id",
+      "auth.oauth_access_token.token",
+      "auth.oauth_access_token.user_id",
+      "auth.oauth_access_token_authorization_code_id_idx",
+      "auth.oauth_access_token_client_id_idx",
+      "auth.oauth_access_token_refresh_id_idx",
+      "auth.oauth_access_token_session_id_idx",
+      "auth.oauth_access_token_user_id_idx",
+      "auth.oauth_client",
+      "auth.oauth_client.application_type",
+      "auth.oauth_client.backchannel_logout_session_required",
+      "auth.oauth_client.backchannel_logout_uri",
+      "auth.oauth_client.client_credentials_scopes",
+      "auth.oauth_client.client_discovery_id",
+      "auth.oauth_client.client_id",
+      "auth.oauth_client.client_secret",
+      "auth.oauth_client.contacts",
+      "auth.oauth_client.created_at",
+      "auth.oauth_client.disabled",
+      "auth.oauth_client.dpop_bound_access_tokens",
+      "auth.oauth_client.enable_end_session",
+      "auth.oauth_client.grant_types",
+      "auth.oauth_client.icon",
+      "auth.oauth_client.id",
+      "auth.oauth_client.jwks",
+      "auth.oauth_client.jwks_uri",
+      "auth.oauth_client.metadata",
+      "auth.oauth_client.name",
+      "auth.oauth_client.policy",
+      "auth.oauth_client.post_logout_redirect_uris",
+      "auth.oauth_client.redirect_uris",
+      "auth.oauth_client.reference_id",
+      "auth.oauth_client.require_pkce",
+      "auth.oauth_client.response_types",
+      "auth.oauth_client.scopes",
+      "auth.oauth_client.skip_consent",
+      "auth.oauth_client.software_id",
+      "auth.oauth_client.software_statement",
+      "auth.oauth_client.software_version",
+      "auth.oauth_client.subject_type",
+      "auth.oauth_client.token_endpoint_auth_method",
+      "auth.oauth_client.tos",
+      "auth.oauth_client.updated_at",
+      "auth.oauth_client.uri",
+      "auth.oauth_client.user_id",
+      "auth.oauth_client_assertion",
+      "auth.oauth_client_assertion.expires_at",
+      "auth.oauth_client_assertion.id",
+      "auth.oauth_client_resource",
+      "auth.oauth_client_resource.client_id",
+      "auth.oauth_client_resource.created_at",
+      "auth.oauth_client_resource.id",
+      "auth.oauth_client_resource.metadata",
+      "auth.oauth_client_resource.resource_id",
+      "auth.oauth_client_resource_client_id_idx",
+      "auth.oauth_client_resource_client_id_resource_id_uidx",
+      "auth.oauth_client_resource_resource_id_idx",
+      "auth.oauth_client_user_id_idx",
+      "auth.oauth_consent",
+      "auth.oauth_consent.client_id",
+      "auth.oauth_consent.created_at",
+      "auth.oauth_consent.id",
+      "auth.oauth_consent.reference_id",
+      "auth.oauth_consent.requested_user_info_claims",
+      "auth.oauth_consent.resources",
+      "auth.oauth_consent.scopes",
+      "auth.oauth_consent.updated_at",
+      "auth.oauth_consent.user_id",
+      "auth.oauth_consent_client_id_idx",
+      "auth.oauth_consent_user_id_idx",
+      "auth.oauth_refresh_token",
+      "auth.oauth_refresh_token.auth_time",
+      "auth.oauth_refresh_token.authorization_code_id",
+      "auth.oauth_refresh_token.client_id",
+      "auth.oauth_refresh_token.confirmation",
+      "auth.oauth_refresh_token.created_at",
+      "auth.oauth_refresh_token.expires_at",
+      "auth.oauth_refresh_token.id",
+      "auth.oauth_refresh_token.reference_id",
+      "auth.oauth_refresh_token.requested_user_info_claims",
+      "auth.oauth_refresh_token.resources",
+      "auth.oauth_refresh_token.revoked",
+      "auth.oauth_refresh_token.rotated_at",
+      "auth.oauth_refresh_token.rotation_replay_expires_at",
+      "auth.oauth_refresh_token.rotation_replay_response",
+      "auth.oauth_refresh_token.scopes",
+      "auth.oauth_refresh_token.session_id",
+      "auth.oauth_refresh_token.token",
+      "auth.oauth_refresh_token.user_id",
+      "auth.oauth_refresh_token_authorization_code_id_idx",
+      "auth.oauth_refresh_token_client_id_idx",
+      "auth.oauth_refresh_token_session_id_idx",
+      "auth.oauth_refresh_token_user_id_idx",
+      "auth.oauth_resource",
+      "auth.oauth_resource.access_token_ttl",
+      "auth.oauth_resource.allowed_scopes",
+      "auth.oauth_resource.created_at",
+      "auth.oauth_resource.custom_claims",
+      "auth.oauth_resource.disabled",
+      "auth.oauth_resource.dpop_bound_access_tokens_required",
+      "auth.oauth_resource.id",
+      "auth.oauth_resource.identifier",
+      "auth.oauth_resource.metadata",
+      "auth.oauth_resource.name",
+      "auth.oauth_resource.policy_version",
+      "auth.oauth_resource.refresh_token_ttl",
+      "auth.oauth_resource.signing_algorithm",
+      "auth.oauth_resource.signing_key_id",
+      "auth.oauth_resource.updated_at",
       "auth.organization",
       "auth.organization.created_at",
       "auth.organization.id",
@@ -874,6 +1008,13 @@
       "auth.session.updated_at",
       "auth.session.user_agent",
       "auth.session.user_id",
+      "auth.session_audience",
+      "auth.session_audience.audience",
+      "auth.session_audience.created_at",
+      "auth.session_audience.id",
+      "auth.session_audience.session_id",
+      "auth.session_audience.subject",
+      "auth.session_audience_session_id_audience_uidx",
       "auth.session_sign_in_sid_idx",
       "auth.session_user_id_idx",
       "auth.sign_in_policy",

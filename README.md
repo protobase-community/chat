@@ -170,6 +170,20 @@ production. It needs Docker alone, takes a few minutes and keeps every message's
 
 <gap>A thread's replies cannot be left out of a conversation's unread count because an unread count without replies is not implemented.</gap> Opening the conversation clears them; a reply that came after its last message read counts again after a reload.
 
+## Connect an MCP client
+
+1. Switch to the organization you want the client to work in.
+2. Open **Account → Connected apps** and copy the MCP server URL. It ends in `/api/mcp`.
+3. Add that URL as a remote HTTP server in your MCP client. Sign in to Chat in your browser and allow the connection.
+
+The client uses your access in the organization you connected. It can read the channels, direct messages and threads
+you can see, and find messages that mention you. It can post messages and replies, edit or delete your messages and
+add or remove your reactions. Existing moderation permissions also apply. Every write prompts for approval and
+declining leaves the chat unchanged. Writes require a client that supports MCP form elicitation on the 2026-07-28
+protocol or later. A batch can contain up to 50 operations. Approval prompts show an excerpt of long message text.
+
+Disconnect a client at any time from **Account → Connected apps**.
+
 ## How Protobase builds it
 
 - **Organizations.** `auth.organizations` in `protobase.config.ts` turns on Protobase's
