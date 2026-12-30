@@ -9,9 +9,12 @@ function that lets people into a conversation's call.
 
 ## Run it locally
 
-You need [Bun](https://bun.sh) 1.4 and Docker.
+You need [Bun](https://bun.sh) 1.4 and Docker. The `protobase` command and TypeScript are installed once, globally, and
+run every app; the app itself installs only its own libraries and test tools, and `@protobase/types`, which gives your
+editor and `tsc` their types.
 
 ```sh
+bun add --global @protobase/cli@^0.172.0 typescript@^7.0.2
 bun install
 bun run db:up                     # Postgres 18 in Docker on port 55432; creates .env from .env.example
 bun run db:migrate
@@ -58,6 +61,19 @@ PROTOBASE_VAPID_SUBJECT=mailto:you@example.com
 Keep the private key out of the repository: anyone holding it can push to every subscribed browser. Without the keys
 the bell still shows the notifications, and browsers get no push.
 
+The tests import the config, so they need Protobase's packages, which `@protobase/types` does not have: run them in the
+Protobase dev image. It has the same command and TypeScript too, so you can run the whole app in it instead of
+installing them. After `bun run db:up`, on Linux or with Docker's host networking turned on:
+
+```sh
+docker run --rm -it --network host --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/tmp/bun-cache -v "$PWD:/workspace/app" -w /workspace/app \
+  ghcr.io/prototeamhq/protobase-dev:0.172.0 bash
+```
+
+In that shell, run `bun install` first, which installs the test tools for the image's Linux, then `bun run test` or any
+other command. Keep the app under `/workspace`, where the image has its packages.
+
 Check a change with `bun run typecheck`, `bun run test`, `bun run build` and, after `bun run db:migrate`,
 `bun run doctor`, as CI does. The tests in `test/` but `test/locales.test.ts` make a database of their own on
 `DATABASE_URL`'s server and run the app on it with `protobase dev`; without a `DATABASE_URL`, `bun run test` runs the
@@ -68,8 +84,9 @@ unit tests alone and says so. `bun run test:unit` runs only the unit tests, `tes
 channel they share and in a direct message, on the stack the app runs on in production: the built app under
 `protobase serve`, Protobase's realtime relay, from the release Protobase Cloud runs, and an nginx edge in front of
 both that passes the relay's socket routes to it (`test/roundtrip/compose.yml`), over the Postgres of
-`docker-compose.yml`. It needs Docker and ports 4000, 5180, 5181 and 55432; it starts them, prints the minimum, median,
-95th percentile and maximum of each path, and stops them again. It fails only when a message does not arrive within
+`docker-compose.yml`. Run it on the host, with the global `protobase` command: it starts the test itself in the dev
+image, where `bun install` must have run. It needs Docker and ports 4000, 5180, 5181 and 55432; it starts them, prints the minimum, median, 95th
+percentile and maximum of each path, and stops them again. It fails only when a message does not arrive within
 5 seconds. `bun run test` and CI leave it out: it runs only with `CHAT_ROUNDTRIP_TEST=true`, which the script sets.
 
 `bun run bench:load` (`bench/load/run.sh`) is a load benchmark: 10,000 members in one organization, 1,000 of them
@@ -418,13 +435,14 @@ GitHub repository**. Protobase keeps the app in sync with the repository and dep
 `config/<name>/data.ts` and its screens in `config/<name>/ui.ts`, all exported from `config/index.ts`, and
 `protobase dev` and `protobase serve` serve the API and the app from them.
 
-- Tested with Protobase **0.138.9**, and CI runs against it. The app is bundled: the `@protobase/*` packages are dev
-  dependencies in the tilde range of that release, and dev, the build and the `db:*` scripts (`protobase run`) use the
-  CLI's own copies, so a newer CLI within the range updates the app with no change to its files. `tsconfig.json`
-  extends the `.protobase/tsconfig.json` that `protobase types` writes, so the editor types the CLI's copies too. To
-  move outside the range, set the new range on each `@protobase/*` package, run `bun install`, then
-  `bun run typecheck`, `bun run test` and `bun run build`. The [release notes](https://github.com/PrototeamHQ/protobase/releases) say what changed.
-  [Versioning](https://docs.protobase.net/reference/versioning/) says how bundled and locked apps differ.
+- Tested with Protobase **0.172.0**, and CI runs in the dev image of that release. The framework's code comes from the
+  `protobase` command that runs the app, so a newer one within the range of `@protobase/types` in `package.json`
+  updates the app with no change to its files. `tsconfig.json` extends the one in `@protobase/types`, and
+  `protobase types` adds the app's own resource names. To move a copy of your own outside the range, install the new
+  `@protobase/cli`, set the new range on `@protobase/types` and the new dev image wherever the repository names it, run
+  `bun install`, then run `bun run protobase migration` and commit the snapshot and any migrations it writes. Run the
+  same checks as CI before deploying. The [release notes](https://github.com/PrototeamHQ/protobase/releases) say what
+  changed. [Versioning](https://docs.protobase.net/reference/versioning/) says how bundled and locked apps differ.
 - Docs: [docs.protobase.net](https://docs.protobase.net). Source and issues: [PrototeamHQ/protobase](https://github.com/PrototeamHQ/protobase).
 
 ## Contributing

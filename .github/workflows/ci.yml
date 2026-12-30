@@ -14,13 +14,17 @@ jobs:
       # The development Postgres of docker-compose.yml, with its logical replication for the live changes service, on
       # the same port, so the app's .env.example works as it is.
       - run: docker compose up -d --wait postgres
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.2
-      - run: bun install --frozen-lockfile
       - run: cp .env.example .env
-      - run: bun run typecheck
-      - run: bun run test
-      - run: bun run build
-      - run: bun run db:migrate
-      - run: bun run doctor
+      # The release's dev image supplies Protobase and TypeScript, one folder above the app, where the tests find them.
+      # Root, as the runner owns the checkout.
+      - name: Start the dev image
+        run: >-
+          docker run -d --name app --network host --user root
+          -v "$PWD:/workspace/app" -w /workspace/app --entrypoint sleep
+          ghcr.io/prototeamhq/protobase-dev:0.172.0 infinity
+      - run: docker exec app bun install --frozen-lockfile
+      - run: docker exec app bun run typecheck
+      - run: docker exec app bun run test
+      - run: docker exec app bun run build
+      - run: docker exec app bun run db:migrate
+      - run: docker exec app bun run doctor

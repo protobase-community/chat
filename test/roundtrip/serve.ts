@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process'
-import { join } from 'node:path'
 import { root } from '../chat-server'
 import { appPort, appUrl, appEnv } from './stack'
 
@@ -7,7 +6,7 @@ import { appPort, appUrl, appEnv } from './stack'
 // the edge, once it answers there.
 
 export const serveChat = async (databaseUrl: string) => {
-  const child = spawn(join(root, 'node_modules', '.bin', 'protobase'), ['serve', 'dist'], {
+  const child = spawn('protobase', ['serve', 'dist'], {
     cwd: root,
     env: { ...process.env, ...appEnv, DATABASE_URL: databaseUrl, PROTOBASE_URL: appUrl, PORT: String(appPort) },
     stdio: ['ignore', 'pipe', 'pipe'],

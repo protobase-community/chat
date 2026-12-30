@@ -10,7 +10,6 @@ import postgres from 'postgres'
 // migrated with the project's db:migrate and dropped afterwards.
 
 export const root = fileURLToPath(new URL('..', import.meta.url))
-const protobase = join(root, 'node_modules', '.bin', 'protobase')
 
 const freePort = () =>
   new Promise<number>((resolve, reject) => {
@@ -34,7 +33,7 @@ export const throwawayDatabase = async () => {
   url.pathname = `/${name}`
   const databaseUrl = url.toString()
 
-  const migrate = spawnSync(protobase, ['migrate'], { cwd: root, env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' })
+  const migrate = spawnSync('protobase', ['migrate'], { cwd: root, env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' })
   if (migrate.status !== 0) throw new Error(`db:migrate failed:\n${migrate.stderr}`)
 
   const drop = async () => {
@@ -55,7 +54,7 @@ export const startChat = async (databaseUrl: string, env: Record<string, string>
   const port = await freePort()
   const url = `http://localhost:${port}`
   const cacheDir = mkdtempSync(join(tmpdir(), 'chat-vite-'))
-  const child = spawn(protobase, ['dev', '--port', String(port), '--cache-dir', cacheDir], {
+  const child = spawn('protobase', ['dev', '--port', String(port), '--cache-dir', cacheDir], {
     cwd: root,
     env: { ...process.env, ...env, DATABASE_URL: databaseUrl, PROTOBASE_URL: url },
     stdio: ['ignore', 'pipe', 'pipe'],
