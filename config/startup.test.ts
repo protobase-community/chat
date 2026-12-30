@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { loadProjectAuth } from '@protobase/cli/auth'
-import { configExports, createAdmin } from '@protobase/server'
+import { createAdmin } from '@protobase/server'
+import { configExports } from '@protobase/server/config-exports'
 import { buildAuthenticator } from '@protobase/server/internal'
 import { Kysely, PostgresDialect } from 'kysely'
 import pg from 'pg'
@@ -30,8 +31,8 @@ describe('the app', () => {
     const auth = await loadProjectAuth(root)
     const db = new Kysely({ dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: process.env.DATABASE_URL }) }) })
     const { resources, views, pages, userMenu, bottomBars, subscriptions } = configExports(config)
-    const build = () =>
-      createAdmin({
+    try {
+      const admin = await createAdmin({
         resources,
         views,
         pages,
@@ -43,8 +44,7 @@ describe('the app', () => {
         auth,
         options: { mcp: appConfig.mcpEndpoint, maxBatchOperations: appConfig.maxBatchOperations },
       })
-    try {
-      expect(build).not.toThrow()
+      expect(admin).toBeDefined()
     } finally {
       await db.destroy()
     }
