@@ -1,5 +1,6 @@
 import { loadProjectAuth } from '@protobase/cli/auth'
-import { storageCleanupSchedule, storageProvider } from '@protobase/server'
+import { storageCleanupSchedule } from '@protobase/server'
+import { storageProvider } from '@protobase/server/internal'
 import config from '../protobase.config'
 import { connect } from '../db/connection'
 import { scheduledDelete } from './file-deletes'

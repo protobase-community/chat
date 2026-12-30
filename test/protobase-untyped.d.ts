@@ -1,9 +1,22 @@
-// The parts of Protobase the tests use whose types @protobase/types leaves out. The tests run with the packages
-// themselves, from the dev image.
+// The parts of Protobase the scripts and tests use whose types @protobase/types leaves out. They run with the packages
+// themselves, from the `protobase` command or the dev image.
+declare module '@protobase/server/config-exports' {
+  import type { createAdmin } from '@protobase/server'
+
+  type AdminInput = Parameters<typeof createAdmin>[0]
+  type Listed = 'resources' | 'views' | 'pages' | 'bottomBars' | 'subscriptions'
+
+  export const configExports: (config: Record<string, unknown>) => Required<Pick<AdminInput, Listed>> & Pick<AdminInput, 'userMenu'>
+}
+
 declare module '@protobase/server/internal' {
-  import type { AdminAuth, createAdmin } from '@protobase/server'
+  import type { AdminAuth, createAdmin, storageCleanupSchedule } from '@protobase/server'
 
   export const buildAuthenticator: (options: object, auth: AdminAuth) => Parameters<typeof createAdmin>[0]['authenticate']
+  export const storageProvider: (
+    options: object,
+    env: Record<string, string | undefined>,
+  ) => { name: string; provider: Parameters<typeof storageCleanupSchedule>[0][string] }
 }
 
 declare module '@protobase/client' {
