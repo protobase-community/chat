@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
+import { userInfo } from 'node:os'
 import { root } from '../chat-server'
 import { appUrl, appsFile, appEnv } from './stack'
 
@@ -19,7 +20,7 @@ const env = {
 // The test imports Protobase's packages, which the dev image has one folder above the app; its settings come from `env`.
 const settings = [...Object.keys(appEnv), 'PROTOBASE_URL', 'DATABASE_URL', 'CHAT_ROUNDTRIP_TEST'].flatMap((name) => ['-e', name])
 const testInImage = [
-  ...['run', '--rm', '--network', 'host', ...settings, '-v', `${root}:/workspace/app`, '-w', '/workspace/app'],
+  ...['run', '--rm', '--network', 'host', '--user', `${userInfo().uid}:${userInfo().gid}`, '-e', 'HOME=/tmp', ...settings, '-v', `${root}:/workspace/app`, '-w', '/workspace/app'],
   ...['ghcr.io/prototeamhq/protobase-dev:0.172.0', 'bun', 'run', 'vitest', 'run', '--project', 'roundtrip'],
 ]
 
