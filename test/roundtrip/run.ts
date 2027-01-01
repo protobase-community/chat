@@ -21,7 +21,7 @@ const env = {
 const settings = [...Object.keys(appEnv), 'PROTOBASE_URL', 'DATABASE_URL', 'CHAT_ROUNDTRIP_TEST'].flatMap((name) => ['-e', name])
 const testInImage = [
   ...['run', '--rm', '--network', 'host', '--user', `${userInfo().uid}:${userInfo().gid}`, '-e', 'HOME=/tmp', ...settings, '-v', `${root}:/workspace/app`, '-w', '/workspace/app'],
-  ...['ghcr.io/prototeamhq/protobase-dev:0.172.0', 'bun', 'run', 'vitest', 'run', '--project', 'roundtrip'],
+  ...['ghcr.io/prototeamhq/protobase-dev:0.176.0', 'bun', 'run', 'vitest', 'run', '--project', 'roundtrip'],
 ]
 
 const run = (command: string, args: string[]) => {
