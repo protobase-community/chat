@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "protobaseVersion": "0.158.0",
+  "protobaseVersion": "0.176.0",
   "endsAt": {
-    "id": "f1e8adfd-ee50-4f54-b1d2-269c03c4fdfe",
+    "id": "55fc4f9e-0a27-4b7d-986d-b3935e197904",
     "after": "67f02d0c-3cea-4a63-b99f-0e587465b80b"
   },
-  "modelHash": "374b19eba2ed64ee5ecba72f2bd22eee5c20f15c812c40cf2222712f95d2f2eb",
+  "modelHash": "71d6fc42cf6a8fed4ee84639156c4d8469b7283610d9f8274ba9454863e68db2",
   "model": {
     "auth": {
       "schema": "auth",
@@ -608,14 +608,16 @@
         "replaceables": {}
       },
       "relay": {
-        "lastStep": 1,
+        "lastStep": 2,
         "replaceables": {
           "sessions": 2,
           "members": 3
         },
         "names": {
           "sessions": "\"auth\".\"session\"",
-          "session_expires_at": "\"expires_at\""
+          "session_expires_at": "\"expires_at\"",
+          "revisions": "\"auth\".\"token_revision\"",
+          "revision": "\"rev\""
         },
         "resources": {
           "members": {
@@ -641,6 +643,16 @@
               "table": {
                 "schema": "auth",
                 "name": "member"
+              }
+            }
+          },
+          "live_members": {
+            "sessions": {
+              "version": 1,
+              "digest": "a47dc20dcd362353",
+              "table": {
+                "schema": "auth",
+                "name": "session"
               }
             }
           }
